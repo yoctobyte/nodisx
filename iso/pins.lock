@@ -1,0 +1,8 @@
+# iso/pins.lock: what iso/build.sh builds the release ISO from (sourced).
+# The three shipped projects, each at a pinned commit, plus the boot loader.
+PXX_REPO=${PXX_REPO:-https://github.com/yoctobyte/pxx.git}
+PXX_COMMIT=c3167d963b
+RAINYDAY_REPO=${RAINYDAY_REPO:-https://github.com/yoctobyte/rainyday.git}
+RAINYDAY_COMMIT=39a6599
+# busybox and Limine: through pxx's tools/nodisx recipes (their pins live in
+# pxx's tools/nodisx/sources.lock), so the ISO ships what those recipes build

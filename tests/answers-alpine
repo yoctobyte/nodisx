@@ -1,0 +1,12 @@
+# tests/qemu-alpine.sh: Alpine (quick demo) + Linux on QEMU's virtio disk
+DISK=/dev/vda
+CONFIRM=/dev/vda
+USERLAND=alpine
+KERNEL=linux
+HOSTNAME=nodisx-test
+SWAP_MB=256
+SSH_KEY=
+ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+ALPINE_BRANCH=v3.24
+PACKAGES=
+REBOOT=0

@@ -1,0 +1,13 @@
+# tests/qemu-two-kernels.sh: Alpine with Linux (default) and Rainyday
+DISK=/dev/vda
+CONFIRM=/dev/vda
+USERLAND=alpine
+KERNEL="linux rainyday"
+RAINYDAY_ELF=/tmp/rainyday.elf
+HOSTNAME=nodisx-two
+SWAP_MB=0
+SSH_KEY=
+ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+ALPINE_BRANCH=v3.24
+PACKAGES=
+REBOOT=0

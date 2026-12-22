@@ -1,0 +1,50 @@
+#!/bin/sh
+# The Nodisx live system's /init on Rainyday: busybox, usbhid, pxx, nodisx.
+# nodisx.mode=failsafe: the shipped binaries only (nothing built or fetched).
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/opt/pxx/bin
+mount -t proc proc /proc 2>/dev/null
+mount -t sysfs sysfs /sys 2>/dev/null
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || mdev -s
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts 2>/dev/null
+mount -t tmpfs tmpfs /tmp 2>/dev/null
+mount -t tmpfs tmpfs /run 2>/dev/null
+chmod 1777 /tmp
+
+MODE=install
+for w in $(cat /proc/cmdline 2>/dev/null); do
+  case $w in nodisx.mode=*) MODE=${w#*=} ;; esac
+done
+echo "$MODE" > /run/nodisx-mode
+
+# usbhid: one driver instance per USB controller the kernel gated (-w waits
+# for its controller), each respawned if it exits
+for i in 1 2 3 4 5 6 7 8; do
+  [ -x /usr/sbin/usbhid.$i ] || continue
+  ( while :; do /usr/sbin/usbhid.$i -w -u drv-usb > /dev/null 2>&1; sleep 1; done ) &
+done
+
+hostname nodisx
+cat /usr/share/nodisx/notice.txt 2>/dev/null
+ip link set lo up 2>/dev/null
+for i in /sys/class/net/*; do
+  n=${i##*/}; [ "$n" = lo ] && continue
+  ip link set "$n" up 2>/dev/null && udhcpc -i "$n" -b -q -s /usr/share/udhcpc/default.script >/dev/null 2>&1 &
+done
+echo "nodisx: live system up on $(uname -sr), mode $MODE"
+case $MODE in
+  failsafe) echo "nodisx: licence-failsafe: the shipped binaries only (Rainyday, usbhid, busybox, Limine). Sources: /sources, licences: /usr/share/nodisx/licences. 'nodisx' starts the installer." ;;
+  install)  echo "nodisx: type 'nodisx' to install (it asks before it builds or writes anything)." ;;
+esac
+if [ "$MODE" = install ] && grep -q 'nodisx.answers=' /proc/cmdline && [ -x /usr/sbin/nodisx ]; then
+  /usr/sbin/nodisx --from-cmdline > /dev/console 2>&1
+fi
+
+export ENV=/etc/profile HOME=/root
+trap '' INT QUIT TSTP
+cd /root
+while :; do
+  setsid cttyhack sh
+  echo "nodisx: shell exited; starting a new one (poweroff to stop)"
+  sleep 1
+done

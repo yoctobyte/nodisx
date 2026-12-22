@@ -1,0 +1,853 @@
+#!/bin/sh
+# nodisx: install a system onto a disk from a small live system.
+#   nodisx                    interactive: asks, then installs
+#   nodisx --answers=FILE     unattended: FILE sets the variables below
+#   nodisx --from-cmdline     unattended if the kernel command line has
+#                             nodisx.answers=URL|PATH, else nothing (init)
+#   nodisx --plan --answers=FILE   check FILE and show what it would install
+#                             (each part, its licence and source); writes nothing
+# POSIX sh (mksh, dash, busybox ash), toybox/busybox tools, plus sfdisk,
+# mkfs.fat, mke2fs, curl or wget and a boot loader (Limine). Everything else
+# comes from the network. Design: docs/DESIGN.md.
+#
+# Answer-file variables (shell syntax; the file is read with `.`):
+#   DISK=/dev/vda           the whole disk to install on (wiped)
+#   CONFIRM=/dev/vda        must repeat DISK: the typed confirmation
+#   USERLAND=alpine         alpine (quick demo: Alpine's packages by apk);
+#                           source (from source: pxx's recipes, compiled here)
+#   KERNEL="linux"          one or more of: linux rainyday (the first boots
+#                           by default; each gets a boot menu entry)
+#   RAINYDAY_ELF=           Rainyday's kernel: a path or URL (default: the
+#                           live medium's /boot/rainyday.elf, if found)
+#   LINUX_KERNEL=           source + linux: the kernel (a path or URL; default
+#                           the live medium's /boot/vmlinuz, a Linux
+#                           whose drivers are built in: no initramfs)
+#   SOURCE_TREE=            source: the on-site build tree (pxx's mkiso-tree.sh:
+#                           pxx/, recipe/, dl/, onsite-all.sh), a directory or
+#                           the URL of a .tar(.gz) of one (default: the live
+#                           medium's nodisx/iso)
+#   SOURCE_PARTS="..."      source: the recipes to build (default below)
+#   JOBS=2                  source: parallel compiles
+#   SOURCE_KEEP=1           source: keep pxx (/opt/pxx, pxx and pascal26 on
+#                           PATH) and the sources and recipes it built from
+#                           (/usr/src/nodisx) on the installed system
+#   WIFI_SSID= WIFI_PSK=    WiFi, when no wired network is up: the live
+#                           system joins it (wpa_supplicant), and an Alpine
+#                           target keeps it (WPA-PSK; empty PSK: open)
+#   BOOT=both               uefi, bios or both: Limine for UEFI firmware
+#                           (EFI/BOOT/BOOTX64.EFI) and/or for a BIOS
+#                           (limine bios-install, stage 2 in the GPT gap)
+#   HOSTNAME=nodisx
+#   SWAP_MB=0               swap partition size, 0 for none
+#   SSH_KEY="ssh-ed25519 ..."   root's authorized key (optional)
+#   ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+#   ALPINE_BRANCH=v3.24
+#   PACKAGES="..."          extra packages (quick-demo userland)
+#   REBOOT=1                reboot when done
+set -eu
+
+say() { printf 'nodisx: %s\n' "$*"; }
+die() { printf 'nodisx: error: %s\n' "$*" >&2; DIED=1; exit 1; }
+run() { say "+ $*"; "$@"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+# fetch URL FILE: curl, else busybox wget
+fetch() {
+  if have curl; then curl -fsSL -o "$2" "$1"; else wget -q -O "$2" "$1"; fi
+}
+
+# the network: a default route; the first wireless interface
+online() { ip route 2>/dev/null | grep -q '^default'; }
+wifi_if() { for d in /sys/class/net/*/wireless; do [ -d "$d" ] && { basename "$(dirname "$d")"; return 0; }; done; return 0; }
+# wifi_up: join WIFI_SSID on the live system (wpa_supplicant, then DHCP)
+wifi_up() {
+  w=$(wifi_if)
+  [ -n "$w" ] || die "WIFI_SSID is set but there is no wireless interface (driver or firmware missing?)"
+  have wpa_supplicant || die "no wpa_supplicant on the live system"
+  mkdir -p /run/nodisx
+  wifi_conf > /run/nodisx/wpa.conf; chmod 600 /run/nodisx/wpa.conf
+  ip link set "$w" up
+  wpa_supplicant -B -i "$w" -c /run/nodisx/wpa.conf -P /run/nodisx/wpa.pid || die "wpa_supplicant failed on $w"
+  if have dhcpcd; then dhcpcd -q -t 30 "$w" || true; else udhcpc -q -n -t 10 -i "$w" || true; fi
+  i=0; until online; do i=$((i+1)); [ $i -gt 30 ] && die "no network over WiFi ($WIFI_SSID on $w)"; sleep 1; done
+  say "on the network over WiFi: $WIFI_SSID ($w)"
+}
+# wifi_target: the installed system keeps the WiFi (wpa_supplicant.conf,
+# mode 600, and the interface in /etc/network/interfaces)
+wifi_target() {
+  w=$(wifi_if); w=${w:-wlan0}
+  mkdir -p "$MNT/etc/wpa_supplicant"
+  ( umask 077; wifi_conf > "$MNT/etc/wpa_supplicant/wpa_supplicant.conf" )
+  printf '\nauto %s\niface %s inet dhcp\n' "$w" "$w" >> "$MNT/etc/network/interfaces"
+}
+wifi_conf() {
+  echo "ctrl_interface=/run/wpa_supplicant"
+  echo "network={"
+  printf '\tssid="%s"\n' "$WIFI_SSID"
+  if [ -n "$WIFI_PSK" ]; then printf '\tpsk="%s"\n' "$WIFI_PSK"; else printf '\tkey_mgmt=NONE\n'; fi
+  echo "}"
+}
+
+ANSWERS= MODE=interactive PLANONLY=
+for a in "$@"; do
+  case $a in
+    --answers=*) ANSWERS=${a#*=} MODE=answers ;;
+    --from-cmdline) MODE=cmdline ;;
+    --plan) PLANONLY=1 ;;
+    -h|--help) sed -n '2,/^set -eu$/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown argument: $a" ;;
+  esac
+done
+
+# --- --from-cmdline: nodisx.answers=URL|PATH, run by init on a live image --
+if [ "$MODE" = cmdline ]; then
+  src=
+  for w in $(cat /proc/cmdline); do case $w in nodisx.answers=*) src=${w#*=} ;; esac; done
+  [ -n "$src" ] || exit 0
+  case $src in
+    http://*|https://*)
+      i=0; until ip route 2>/dev/null | grep -q '^default'; do
+        i=$((i+1)); [ $i -gt 300 ] && die "no network for $src"; sleep 1; done
+      fetch "$src" /run/nodisx.answers || die "could not fetch $src"
+      ANSWERS=/run/nodisx.answers ;;
+    *) ANSWERS=$src ;;
+  esac
+  say "unattended install from the kernel command line: nodisx.answers=$src"
+  MODE=answers
+fi
+
+DISK= CONFIRM= USERLAND=alpine KERNEL=linux RAINYDAY_ELF= HOSTNAME=nodisx SWAP_MB=0 SSH_KEY=
+LINUX_KERNEL= SOURCE_TREE= SOURCE_KEEP=1 JOBS=2 WIFI_SSID= WIFI_PSK= BOOT=both
+SOURCE_PARTS="toybox mksh make pdpmake xz bzip2 zstd dosfstools e2fsprogs util-linux dhcpcd dropbear curl busybox"
+ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine ALPINE_BRANCH=v3.24
+PACKAGES= REBOOT=0
+
+# --- interactive: ask, write an answer file, then go on as unattended ------
+# The terminal is opened once: fd 3 reads the answers, fd 4 shows the
+# questions. NODISX_TTY_IN / NODISX_TTY_OUT replace /dev/tty (tests),
+# NODISX_PAGER the pager.
+ask() {  # ask VAR "question" DEFAULT
+  printf '%s [%s]: ' "$2" "$3" >&4
+  read -r _a <&3 || _a=
+  [ -n "$_a" ] || _a=$3
+  [ -z "$NODISX_TTY_IN" ] || printf '%s\n' "$_a" >&4
+  eval "$1=\$_a"
+}
+# sq VALUE: VALUE single-quoted for sh, so an answer file read with `.`
+# takes it as text (a passphrase or key comment with " $ ` ' in it)
+sq() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
+# answers FILE: the answers as an answer file (mode 600: it can hold a passphrase)
+answers() {
+  ( umask 077
+    { echo "# written by nodisx, interactive, $(date -u '+%Y-%m-%d %H:%M UTC')"
+      for v in DISK CONFIRM BOOT USERLAND KERNEL RAINYDAY_ELF LINUX_KERNEL SOURCE_TREE SOURCE_PARTS SOURCE_KEEP JOBS WIFI_SSID WIFI_PSK HOSTNAME SWAP_MB SSH_KEY ALPINE_MIRROR ALPINE_BRANCH PACKAGES REBOOT; do
+        eval "x=\$$v"; printf '%s=%s\n' "$v" "$(sq "$x")"
+      done
+    } > "$1" )
+}
+disks() {  # whole disks: name, size in GiB, model
+  for d in /sys/block/*; do
+    n=${d##*/}
+    case $n in loop*|ram*|sr*|fd*|zram*|nbd*|dm-*|md*) continue ;; esac
+    if [ "$(cat "$d/size")" = 0 ]; then continue; fi
+    s=$(( $(cat "$d/size") / 2097152 ))
+    m=$(cat "$d/device/model" 2>/dev/null | tr -s ' ' || true)
+    printf '  /dev/%-10s %5s GiB  %s\n' "$n" "$s" "$m"
+  done
+}
+on() { case " $KERNEL " in *" $1 "*) return 0 ;; esac; return 1; }
+TMPD=${NODISX_TMP:-/tmp}
+if [ "$MODE" = interactive ]; then
+  if [ -n "$NODISX_TTY_IN" ]; then
+    exec 3< "$NODISX_TTY_IN" 4> "${NODISX_TTY_OUT:-/dev/stderr}"
+  else
+    [ -t 0 ] || die "not on a terminal: use --answers=FILE"
+    exec 3< /dev/tty 4> /dev/tty
+  fi
+  {
+    echo "Nodisx: install a system on this machine's disk."
+    [ -z "$PLANONLY" ] || echo "(--plan: asks everything, shows the plan, writes nothing)"
+    echo "Disks:"; disks
+  } >&4
+  first=$(disks | awk 'NR==1{print $1}')
+  while :; do
+    ask DISK "Disk to install on (everything on it is erased)" "${first:-/dev/sda}"
+    [ -b "$DISK" ] && break; echo "($DISK is not a disk here)" >&4
+  done
+  while :; do
+    ask USERLAND "Userland: alpine (quick, Alpine's packages) or source (built here from source by pxx, slow)" "alpine"
+    case $USERLAND in alpine|source) break ;; esac; echo "(alpine or source)" >&4
+  done
+  while :; do
+    ask KERNEL "Kernel(s), the first boots by default: linux, rainyday" "linux"
+    ok=${KERNEL:+1}; for k in $KERNEL; do case $k in linux|rainyday) ;; *) ok= ;; esac; done
+    [ -n "$ok" ] && break; echo "(linux, rainyday, or both: \"rainyday linux\")" >&4
+  done
+  if on rainyday; then
+    ask RAINYDAY_ELF "Rainyday kernel (path or URL; empty: the live medium's)" ""
+  fi
+  if [ "$USERLAND" = source ]; then
+    ask SOURCE_TREE "Sources and recipes (path or URL; empty: the live medium's)" ""
+  fi
+  ask HOSTNAME "Host name" "nodisx"
+  while :; do
+    ask SWAP_MB "Swap in MiB (0: none)" "0"
+    case $SWAP_MB in ''|*[!0-9]*) echo "(a number)" >&4 ;; *) break ;; esac
+  done
+  ask SSH_KEY "root's ssh public key (empty: none)" ""
+  if ! online && [ -n "$(wifi_if)" ]; then
+    { echo "No wired network. WiFi networks seen by $(wifi_if):"
+      iw dev "$(wifi_if)" scan 2>/dev/null | sed -n 's/^\tSSID: \(..*\)/  \1/p' | sort -u | head -20; } >&4
+    ask WIFI_SSID "WiFi network (empty: none)" ""
+    [ -n "$WIFI_SSID" ] && ask WIFI_PSK "Its passphrase (empty: open network)" ""
+  fi
+  if [ "$USERLAND" = alpine ]; then
+    ask PACKAGES "Extra Alpine packages" ""
+    what="Alpine ($ALPINE_BRANCH)"
+  else
+    what="from source (compiled here by pxx)"
+  fi
+  if [ -z "$PLANONLY" ]; then
+    { echo; echo "Install $what with kernel(s) '$KERNEL' on $DISK."
+      echo "Everything on $DISK will be erased. Type the disk's name to go ahead."; } >&4
+    ask CONFIRM "Disk" ""
+    [ "$CONFIRM" = "$DISK" ] || { say "'$CONFIRM' is not $DISK: stopped, nothing written"; exit 1; }
+    ask REBOOT "Reboot when done (1/0)" "1"
+  fi
+  ANSWERS=$TMPD/nodisx.answers
+  answers "$ANSWERS"
+  say "answers in $ANSWERS (nodisx --answers=$ANSWERS repeats this install)"
+fi
+
+[ -r "$ANSWERS" ] || die "cannot read $ANSWERS"
+. "$ANSWERS"
+
+MNT=${MNT:-/mnt/nodisx}
+# the live medium: mounted under /media already, else the first iso9660
+# that has /boot (mounted read-only at /media/nodisx-live)
+media() {
+  for m in /media/*; do [ -d "$m/boot" ] && echo "$m"; done
+  if grep -q ' /media/nodisx-live ' /proc/mounts; then echo /media/nodisx-live; return 0; fi
+  mkdir -p /media/nodisx-live
+  # (a CD or USB stick can take a few seconds to appear: up to 20 s)
+  i=0
+  while [ $i -lt 10 ]; do
+    for d in /dev/sr0 /dev/sr1 /dev/sd? /dev/vd? /dev/nvme?n1; do
+      [ -b "$d" ] || continue
+      [ "$d" = "$DISK" ] && continue
+      if mount -t iso9660 -o ro "$d" /media/nodisx-live 2>/dev/null; then
+        if [ -d /media/nodisx-live/boot ]; then echo /media/nodisx-live; return 0; fi
+        umount /media/nodisx-live
+      fi
+    done
+    i=$((i+1)); sleep 2
+  done
+  return 0
+}
+# from_media REL: the first live medium (or / itself) that has REL
+from_media() {
+  for m in $(media) ""; do if [ -e "$m/$1" ]; then echo "$m/$1"; return 0; fi; done
+  return 0
+}
+# resolve WHAT VALUE DEST: VALUE a path (echoed back) or a URL (fetched to DEST)
+resolve() {
+  case $2 in
+    http://*|https://*) say "fetching $1: $2"; fetch "$2" "$3" || die "could not fetch $2"; echo "$3" ;;
+    *) echo "$2" ;;
+  esac
+}
+
+# --- checks -------------------------------------------------------------
+[ -n "$PLANONLY" ] || [ "$(id -u)" = 0 ] || die "must run as root"
+[ -b "$DISK" ] || die "DISK=$DISK is not a block device"
+[ -n "$PLANONLY" ] || [ "$CONFIRM" = "$DISK" ] || die "CONFIRM must repeat DISK ($DISK): nothing written"
+case $USERLAND in alpine|source) ;; *) die "USERLAND=$USERLAND: alpine or source" ;; esac
+case $BOOT in uefi|bios|both) ;; *) die "BOOT=$BOOT: uefi, bios or both" ;; esac
+[ -n "$KERNEL" ] || die "KERNEL is empty"
+for k in $KERNEL; do case $k in linux|rainyday) ;; *) die "KERNEL: '$k' unknown (linux, rainyday)" ;; esac; done
+for t in sfdisk mkfs.fat mkfs.ext4 blkid mount umount; do have "$t" || die "missing tool: $t"; done
+grep -q " $MNT " /proc/mounts && die "$MNT is already mounted"
+
+# the network: WiFi when nothing wired is up and WIFI_SSID is set
+if [ -z "$PLANONLY" ] && ! online && [ -n "$WIFI_SSID" ]; then wifi_up; fi
+
+# Rainyday's kernel: found (or fetched) before anything is written
+RD_ELF=
+if on rainyday; then
+  if [ -z "$RAINYDAY_ELF" ]; then
+    RAINYDAY_ELF=$(from_media boot/rainyday.elf)
+    [ -n "$RAINYDAY_ELF" ] || die "KERNEL has rainyday: no rainyday.elf on the live medium, set RAINYDAY_ELF"
+  fi
+  RD_ELF=$(resolve "Rainyday's kernel" "$RAINYDAY_ELF" $TMPD/nodisx-rainyday.elf)
+  [ -f "$RD_ELF" ] || die "no Rainyday kernel at $RD_ELF"
+fi
+# from source with Linux: the live medium's kernel (drivers built in), not Alpine's package
+LX=
+if on linux && [ "$USERLAND" = source ]; then
+  [ -n "$LINUX_KERNEL" ] || LINUX_KERNEL=$(from_media boot/vmlinuz)
+  [ -n "$LINUX_KERNEL" ] || die "source + linux: no boot/vmlinuz on the live medium, set LINUX_KERNEL"
+  LX=$(resolve "Linux" "$LINUX_KERNEL" $TMPD/nodisx-vmlinuz)
+  [ -f "$LX" ] || die "no Linux kernel at $LX"
+fi
+# from source: the on-site tree (a URL is fetched once the disk is mounted)
+if [ "$USERLAND" = source ] && [ -z "$SOURCE_TREE" ]; then
+  SOURCE_TREE=$(from_media nodisx/iso)
+  [ -n "$SOURCE_TREE" ] || die "source: no nodisx/iso on the live medium, set SOURCE_TREE"
+fi
+
+# from source with WiFi: wpa_supplicant (pxx's recipe) joins the build, if the
+# tree has it (a URL tree is checked once fetched: onsite-all.sh says)
+if [ "$USERLAND" = source ] && [ -n "$WIFI_SSID" ]; then
+  case " $SOURCE_PARTS " in *" wpa_supplicant "*) ;; *)
+    if [ ! -d "$SOURCE_TREE" ] || [ -d "$SOURCE_TREE/recipe/wpa_supplicant" ]; then
+      SOURCE_PARTS="$SOURCE_PARTS wpa_supplicant"
+    else
+      say "WiFi: this source tree has no wpa_supplicant recipe: wired network only after install"
+    fi ;;
+  esac
+  # iw (scanning), where the tree has it
+  case " $SOURCE_PARTS " in *" iw "*) ;; *)
+    if [ -d "$SOURCE_TREE/recipe/iw" ]; then SOURCE_PARTS="$SOURCE_PARTS iw"; fi ;;
+  esac
+fi
+# from source: only the parts the tree has recipes for (an older tree may lack one)
+if [ "$USERLAND" = source ] && [ -d "$SOURCE_TREE/recipe" ]; then
+  keep= miss=
+  for t in $SOURCE_PARTS; do
+    if [ -d "$SOURCE_TREE/recipe/$t" ]; then keep="$keep $t"; else miss="$miss $t"; fi
+  done
+  [ -z "$miss" ] || say "source: this tree has no recipe for:$miss (left out)"
+  SOURCE_PARTS=${keep# }
+fi
+
+# Alpine mode: apk, the live system's or Alpine's static one, fetched over
+# HTTPS (what Alpine's own chroot bootstrap does); apk then checks every
+# index and package against Alpine's keys (the live system's, else the ones
+# nodisx carries: keys/alpine beside it or /usr/share/nodisx/keys/alpine)
+apk_static() {
+  a=$(uname -m); d=$TMPD/nodisx-apk; rm -rf "$d"; mkdir -p "$d"
+  u=$ALPINE_MIRROR/$ALPINE_BRANCH/main/$a
+  fetch "$u/APKINDEX.tar.gz" "$d/index.tar.gz" || die "could not fetch $u/APKINDEX.tar.gz"
+  v=$(tar -x -z -O -f "$d/index.tar.gz" APKINDEX | awk '/^P:apk-tools-static$/ { p = 1 } p && /^V:/ { print substr($0, 3); exit } /^$/ { p = 0 }')
+  [ -n "$v" ] || die "no apk-tools-static in $u"
+  fetch "$u/apk-tools-static-$v.apk" "$d/apk.apk" || die "could not fetch apk-tools-static-$v"
+  tar -x -z -f "$d/apk.apk" -C "$d" sbin/apk.static 2>/dev/null
+  [ -x "$d/sbin/apk.static" ] || die "apk-tools-static-$v: no sbin/apk.static in it"
+  say "apk: Alpine's apk-tools-static $v (fetched over HTTPS)" >&2
+  # its OpenSSL reads /etc/ssl/cert.pem; a non-Alpine live system may keep
+  # the bundle elsewhere
+  if [ ! -f /etc/ssl/cert.pem ]; then
+    for c in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt; do
+      [ -f "$c" ] && { echo "$c" > "$d/ca"; break; }
+    done
+  fi
+  echo "$d/sbin/apk.static"
+}
+apk= APK_KEYS=
+if [ "$USERLAND" = alpine ]; then
+  for k in /etc/apk/keys "$(dirname "$0")/keys/alpine" /usr/share/nodisx/keys/alpine; do
+    if ls "$k"/*.pub > /dev/null 2>&1; then APK_KEYS=$k; break; fi
+  done
+  [ -n "$APK_KEYS" ] || die "USERLAND=alpine: no Alpine signing keys (keys/alpine beside nodisx)"
+  apk=$(command -v apk || true)
+  if [ -z "$apk" ] && [ -z "$PLANONLY" ]; then
+    apk=$(apk_static) || exit 1
+    if [ -f "$TMPD/nodisx-apk/ca" ]; then SSL_CERT_FILE=$(cat "$TMPD/nodisx-apk/ca"); export SSL_CERT_FILE; fi
+  fi
+fi
+
+# --- the one question: the user's informed yes (docs/DESIGN.md) ------------
+# Before anything is written or compiled: what will be built, each part with
+# its licence and pinned source, then one question. Unattended installs
+# (answer file, nodisx.answers=) said yes up front; the record says which.
+lic() {  # the licence of a recipe (pxx's tools/nodisx/README.md)
+  case $1 in
+    toybox) echo "0BSD" ;; mksh) echo "MirOS" ;; dosfstools) echo "GPL-3.0" ;;
+    xz) echo "0BSD" ;; bzip2) echo "bzip2 (BSD-style)" ;; zstd) echo "BSD-3-Clause" ;;
+    dhcpcd) echo "BSD-2-Clause" ;; dropbear) echo "MIT" ;;
+    curl) echo "curl (MIT-style); mbedTLS Apache-2.0" ;; git) echo "GPL-2.0; zlib" ;;
+    sqlite) echo "public domain" ;; limine) echo "BSD-2-Clause" ;; make) echo "GPL-3.0" ;;
+    busybox) echo "GPL-2.0" ;; e2fsprogs) echo "GPL-2.0 (libraries LGPL/BSD/MIT)" ;;
+    util-linux) echo "GPL-2.0 (libblkid, libfdisk LGPL-2.1; libuuid BSD)" ;;
+    rumpnic) echo "BSD (NetBSD), MIT (Rainyday)" ;;
+    wpa_supplicant) echo "BSD-3-Clause; libnl-tiny LGPL-2.1" ;;
+    iw) echo "ISC; libnl-tiny LGPL-2.1" ;; pdpmake) echo "public domain" ;; *) echo "see its source" ;;
+  esac
+}
+# plan FILE: what this install builds or fetches, one part per line
+plan() {
+  {
+    echo "Nodisx will install on $DISK ($USERLAND userland; kernel(s): $KERNEL)."
+    echo
+    if [ "$USERLAND" = source ]; then
+      echo "Compiled here by pxx ($(cut -c1-10 "$SOURCE_TREE/pxx/COMMIT" 2>/dev/null); MPL-2.0 compiler, Zlib runtime),"
+      echo "from these pinned sources (on the medium: $SOURCE_TREE/dl):"
+      echo
+      for t in $SOURCE_PARTS; do
+        printf '  %-11s %s\n' "$t" "$(lic "$t")"
+        if [ -f "$SOURCE_TREE/recipe/$t/sources.list" ]; then
+          while read -r f sum; do [ -n "$f" ] && printf '              %s sha256 %.16s...\n' "$f" "$sum"; done < "$SOURCE_TREE/recipe/$t/sources.list"
+        fi
+      done
+    else
+      echo "Alpine Linux $ALPINE_BRANCH's packages, from $ALPINE_MIRROR (each with its own"
+      echo "licence; apk records them: apk info -L, /usr/share/licenses)."
+    fi
+    echo
+    for k in $KERNEL; do
+      case $k in
+        linux) echo "  kernel: Linux (GPL-2.0), $( [ "$USERLAND" = source ] && echo "a build from kernel.org source" || echo "Alpine's linux-lts package")" ;;
+        rainyday) echo "  kernel: Rainyday (MIT), with NetBSD drivers (BSD) in rumpnic" ;;
+      esac
+    done
+    echo "  boot loader: Limine (BSD-2-Clause)"
+  } > "$1"
+}
+# browse: the plan, then a part's licence texts from its tarball
+browse() {
+  pg=${NODISX_PAGER:-more}; [ -n "$NODISX_PAGER" ] || ! have less || pg=less
+  $pg "$TMPD/nodisx.plan" <&3 >&4
+  [ "$USERLAND" = source ] || return 0
+  while :; do
+    ask t "A part's licence texts (${SOURCE_PARTS}; empty: back)" ""
+    [ -n "$t" ] || return 0
+    [ -f "$SOURCE_TREE/recipe/$t/sources.list" ] || { echo "no part '$t'" >&4; continue; }
+    while read -r f sum; do
+      [ -n "$f" ] || continue
+      case $f in *gz) z=-z ;; *bz2) z=-j ;; *xz) z=-J ;; *) z= ;; esac
+      tar -t $z -f "$SOURCE_TREE/dl/$f" 2>/dev/null | grep -i -E '/(copying|license|licence|copyright)[^/]*$' | head -5 | while read -r m; do
+        echo "===== $f: $m"; tar -x $z -O -f "$SOURCE_TREE/dl/$f" "$m"
+      done
+    done < "$SOURCE_TREE/recipe/$t/sources.list" > $TMPD/nodisx.lic 2>&1
+    $pg "$TMPD/nodisx.lic" <&3 >&4
+  done
+}
+YES="automated ($MODE: $ANSWERS)"
+if [ "$MODE" = interactive ]; then
+  plan $TMPD/nodisx.plan
+  while :; do
+    cat "$TMPD/nodisx.plan" >&4
+    cat >&4 <<'EOF'
+
+ [Y] I understand; I can read all the source. Proceed.
+ [b] Browse first: the list, and each part's licence texts
+ [c] Choose: leave parts out (from source)
+ [l] Later: keep my answers, ask me again next time
+ [n] No: stop, nothing written to disk
+EOF
+    ask a "Your answer" "Y"
+    case $a in
+      Y|y|yes) YES="interactive: yes, $(date -u '+%Y-%m-%d %H:%M UTC')"; break ;;
+      b|B) browse ;;
+      c|C)
+        if [ "$USERLAND" != source ]; then echo "(only the from-source userland has parts to choose)" >&4; continue; fi
+        ask SOURCE_PARTS "Parts to build (toybox, mksh and busybox are needed)" "$SOURCE_PARTS"
+        for need in toybox mksh busybox; do
+          case " $SOURCE_PARTS " in *" $need "*) ;; *) SOURCE_PARTS="$need $SOURCE_PARTS"; echo "(kept $need: the system needs it)" >&4 ;; esac
+        done
+        answers "$ANSWERS"
+        plan $TMPD/nodisx.plan ;;
+      l|L) say "nothing written; your answers are in $ANSWERS: nodisx --answers=$ANSWERS takes it up again"; exit 0 ;;
+      n|N|no) say "stopped; nothing written"; exit 0 ;;
+    esac
+  done
+else
+  plan $TMPD/nodisx.plan
+fi
+if [ -n "$PLANONLY" ]; then cat $TMPD/nodisx.plan; say "--plan: nothing written"; exit 0; fi
+
+# partition device names: /dev/vda1, /dev/sda1, /dev/nvme0n1p1
+part() { case $DISK in *[0-9]) echo "${DISK}p$1" ;; *) echo "$DISK$1" ;; esac; }
+
+# --- 1. partition: GPT, EFI 256 MiB, BIOS boot 1 MiB (unless BOOT=uefi:
+# Limine's BIOS stage 2 needs one on GPT), optional swap, root the rest ----
+sw=; [ "$SWAP_MB" -gt 0 ] && sw=", swap $SWAP_MB MiB"
+bb=; n=1; [ "$BOOT" != uefi ] && { bb=", BIOS boot 1 MiB"; n=2; }
+say "partitioning $DISK (GPT: EFI 256 MiB$bb$sw, root)"
+{
+  echo "label: gpt"
+  echo "size=256MiB, type=uefi, name=EFI"
+  if [ "$BOOT" != uefi ]; then echo "size=1MiB, type=21686148-6449-6E6F-744E-656564454649, name=BIOS"; fi
+  if [ "$SWAP_MB" -gt 0 ]; then echo "size=${SWAP_MB}MiB, type=swap, name=swap"; fi
+  echo "type=linux, name=root"
+} | run sfdisk --wipe always --wipe-partitions always -q "$DISK"
+# give the kernel and mdev/udev a moment to make the nodes
+i=0; while [ ! -b "$(part 1)" ] && [ $i -lt 20 ]; do sleep 0.5; i=$((i+1)); done
+P_EFI=$(part 1)
+if [ "$SWAP_MB" -gt 0 ]; then P_SWAP=$(part $((n+1))) P_ROOT=$(part $((n+2))); else P_SWAP= P_ROOT=$(part $((n+1))); fi
+[ -b "$P_ROOT" ] || die "no $P_ROOT after partitioning"
+
+# --- 2. format ------------------------------------------------------------
+run mkfs.fat -F 32 -n EFI "$P_EFI" >/dev/null
+run mkfs.ext4 -q -F -L root "$P_ROOT"
+if [ -n "$P_SWAP" ]; then run mkswap -L swap "$P_SWAP" >/dev/null; fi
+UUID_ROOT=$(blkid -s UUID -o value "$P_ROOT")
+UUID_EFI=$(blkid -s UUID -o value "$P_EFI")
+
+# a live system loads filesystems on demand; busybox mount does not
+for m in ext4 vfat nls_cp437 nls_iso8859_1; do modprobe -q "$m" 2>/dev/null || true; done
+mkdir -p "$MNT"
+run mount -t ext4 "$P_ROOT" "$MNT"
+mkdir -p "$MNT/boot"
+run mount -t vfat "$P_EFI" "$MNT/boot"
+cleanup() {
+  rc=$?
+  umount "$MNT/dev" "$MNT/proc" "$MNT/sys" "$MNT/boot" "$MNT" 2>/dev/null || true
+  # a command that failed under set -e, without die's message: say so
+  if [ "$rc" != 0 ] && [ -z "${DIED:-}" ]; then
+    printf 'nodisx: error: stopped: the last command above failed (exit %s); the disk is incomplete\n' "$rc" >&2
+  fi
+}
+trap cleanup EXIT
+
+# --- 3. userland: Alpine, bootstrapped by apk ----------------------------
+userland_alpine() {
+  mkdir -p "$MNT/etc/apk"
+  printf '%s/%s/main\n%s/%s/community\n' "$ALPINE_MIRROR" "$ALPINE_BRANCH" \
+    "$ALPINE_MIRROR" "$ALPINE_BRANCH" > "$MNT/etc/apk/repositories"
+  # Alpine's signing keys: apk checks every index and package against them
+  mkdir -p "$MNT/etc/apk/keys"; cp "$APK_KEYS"/*.pub "$MNT/etc/apk/keys/"
+  # the kernel's mkinitfs trigger runs in the target: it wants /dev, /proc, /sys
+  mkdir -p "$MNT/dev" "$MNT/proc" "$MNT/sys"
+  mount --bind /dev "$MNT/dev"; mount -t proc proc "$MNT/proc"; mount -t sysfs sys "$MNT/sys"
+  # fstab first: mkinitfs reads it for the root filesystem's modules.
+  # (/boot is FAT, which Rainyday does not read: nofail there)
+  mkdir -p "$MNT/etc"
+  {
+    echo "UUID=$UUID_ROOT / ext4 rw,relatime 0 1"
+    echo "UUID=$UUID_EFI /boot vfat rw,relatime,fmask=0077,dmask=0077,nofail 0 2"
+    if [ -n "$P_SWAP" ]; then echo "UUID=$(blkid -s UUID -o value "$P_SWAP") none swap sw 0 0"; fi
+  } > "$MNT/etc/fstab"
+  kpkg=; if on linux; then kpkg="linux-lts linux-firmware-none"; fi
+  # WiFi on the installed system: wpa_supplicant and the chips' firmware
+  if [ -n "$WIFI_SSID" ]; then
+    kpkg="$kpkg wpa_supplicant wireless-regdb"
+    if on linux; then kpkg="$kpkg linux-firmware-intel linux-firmware-ath10k linux-firmware-rtw88 linux-firmware-rtw89 linux-firmware-mediatek"; fi
+  fi
+  run "$apk" --root "$MNT" --initdb --update-cache --no-interactive \
+    add alpine-base openssh dhcpcd e2fsprogs dosfstools $kpkg $PACKAGES
+  echo "$HOSTNAME" > "$MNT/etc/hostname"
+  printf 'auto lo\niface lo inet loopback\n\nauto eth0\niface eth0 inet dhcp\n' > "$MNT/etc/network/interfaces"
+  if [ -n "$WIFI_SSID" ]; then
+    wifi_target
+    # OpenRC: wpa_supplicant's service on that interface; busybox init: rc.nodisx
+    printf 'wpa_supplicant_args="-i %s"\n' "$w" > "$MNT/etc/conf.d/wpa_supplicant" 2>/dev/null || true
+    ln -sf /etc/init.d/wpa_supplicant "$MNT/etc/runlevels/boot/wpa_supplicant" 2>/dev/null || true
+  fi
+  if on rainyday; then
+    init_simple
+  else
+    init_openrc
+  fi
+  if [ -n "$SSH_KEY" ]; then
+    mkdir -p "$MNT/root/.ssh"; chmod 700 "$MNT/root/.ssh"
+    echo "$SSH_KEY" > "$MNT/root/.ssh/authorized_keys"; chmod 600 "$MNT/root/.ssh/authorized_keys"
+  fi
+}
+
+# --- 3b. userland: from source, compiled here by pxx from pinned sources ----------
+# pxx's on-site build (tools/nodisx in pxx): onsite-all.sh runs each recipe
+# with pxx, the shell and toybox-level tools, installing into the target.
+userland_source() {
+  T=$SOURCE_TREE
+  case $T in
+    http://*|https://*)
+      mkdir -p "$MNT/var/tmp/nodisx-tree"
+      say "fetching the on-site tree: $T"
+      fetch "$T" "$MNT/var/tmp/nodisx-tree.tar" || die "could not fetch $T"
+      case $T in *gz) z=-z ;; *) z= ;; esac
+      tar -x $z -f "$MNT/var/tmp/nodisx-tree.tar" -C "$MNT/var/tmp/nodisx-tree" || die "could not unpack $T"
+      rm -f "$MNT/var/tmp/nodisx-tree.tar"
+      T=$MNT/var/tmp/nodisx-tree
+      if [ ! -f "$T/onsite-all.sh" ]; then T=$(dirname "$(find "$T" -name onsite-all.sh | head -1)"); fi ;;
+  esac
+  [ -f "$T/onsite-all.sh" ] && [ -x "$T/pxx/compiler/pascal26" ] || die "SOURCE_TREE=$T: no onsite-all.sh and pxx/compiler/pascal26"
+  for d in bin sbin etc dev proc sys run tmp root var/tmp var/log var/db var/empty home mnt media usr/sbin usr/share usr/libexec; do mkdir -p "$MNT/$d"; done
+  # /var/run is /run (a tmpfs at boot), as on Alpine: dhcpcd keeps its pid there
+  ln -sfn /run "$MNT/var/run"
+  chmod 1777 "$MNT/tmp" "$MNT/var/tmp"; chmod 700 "$MNT/root"
+  # the build: on the target's own disk (scratch, pxx's runtime cache)
+  W=$MNT/var/tmp/nodisx-onsite
+  say "compiling the userland on site with pxx $(cut -c1-10 "$T/pxx/COMMIT" 2>/dev/null): $SOURCE_PARTS"
+  # (onsite-all.sh's status survives the tee: its last line says)
+  XDG_CACHE_HOME=$W/cache PXX=$T/pxx/compiler/pascal26 JOBS=$JOBS ONLY=$SOURCE_PARTS \
+    sh "$T/onsite-all.sh" "$T" "$MNT" "$W" 2>&1 | tee "$MNT/var/log/nodisx-onsite.log"
+  grep -q '^onsite-all: [0-9]* built, 0 failed' "$MNT/var/log/nodisx-onsite.log" \
+    || die "the on-site build failed (logs: $W/<tool>.log)"
+  # the commands: a link per toybox command, then busybox's for the rest
+  # (the binaries are static, so the live system runs them to list them)
+  for b in toybox busybox; do
+    [ -x "$MNT/bin/$b" ] || continue
+    if [ $b = toybox ]; then l=$("$MNT/bin/toybox"); else l=$("$MNT/bin/busybox" --list); fi
+    for a in $l; do
+      [ "$a" = "$b" ] && continue
+      if [ ! -e "$MNT/bin/$a" ] && [ ! -L "$MNT/bin/$a" ]; then ln -s "$b" "$MNT/bin/$a"; fi
+    done
+  done
+  if [ -x "$MNT/bin/mksh" ]; then ln -sf mksh "$MNT/bin/sh"; fi
+  [ -e "$MNT/bin/sh" ] || die "no shell in the target (mksh or busybox)"
+  [ -x "$MNT/bin/busybox" ] || die "no busybox in the target: it is the init and the getty"
+  for a in init getty reboot poweroff halt; do ln -sf ../bin/busybox "$MNT/sbin/$a"; done
+  if [ ! -e "$MNT/usr/bin" ]; then ln -s ../bin "$MNT/usr/bin"; fi
+  # the base files (root has no password: a console login, as the live
+  # images; ssh only with SSH_KEY)
+  printf 'root:x:0:0:root:/root:/bin/sh\nsshd:x:22:22:sshd:/var/empty:/bin/false\n_dhcpcd:x:23:23:dhcpcd:/var/empty:/bin/false\n' > "$MNT/etc/passwd"
+  printf 'root:x:0:\nsshd:x:22:\n_dhcpcd:x:23:\n' > "$MNT/etc/group"
+  printf 'root::1::::::\n' > "$MNT/etc/shadow"; chmod 600 "$MNT/etc/shadow"
+  printf 'export PATH=/bin:/sbin:/usr/bin:/usr/sbin\n' > "$MNT/etc/profile"
+  {
+    echo "UUID=$UUID_ROOT / ext4 rw,relatime 0 1"
+    echo "UUID=$UUID_EFI /boot vfat rw,relatime,fmask=0077,dmask=0077,nofail 0 2"
+    if [ -n "$P_SWAP" ]; then echo "UUID=$(blkid -s UUID -o value "$P_SWAP") none swap sw 0 0"; fi
+  } > "$MNT/etc/fstab"
+  echo "$HOSTNAME" > "$MNT/etc/hostname"
+  mkdir -p "$MNT/etc/network"
+  printf 'auto lo\niface lo inet loopback\n\nauto eth0\niface eth0 inet dhcp\n' > "$MNT/etc/network/interfaces"
+  if [ -n "$WIFI_SSID" ]; then
+    if [ -x "$MNT/sbin/wpa_supplicant" ]; then wifi_target
+    else say "WiFi: no wpa_supplicant built: the installed system has wired network only"; fi
+  fi
+  echo "Welcome (compiled on this machine from source by pxx; installed by nodisx)." > "$MNT/etc/motd"
+  # pxx and the sources, so the system can compile itself again: the
+  # compiler and the library trees it reads at run time, wrappers that run
+  # it by its full path (it finds its libraries from argv[0]), and the
+  # recipes and tarballs (onsite-all.sh /usr/src/nodisx / rebuilds them)
+  if [ "$SOURCE_KEEP" = 1 ]; then
+    mkdir -p "$MNT/opt" "$MNT/usr/src"
+    cp -a "$T/pxx" "$MNT/opt/pxx"
+    for n in pascal26 pxx; do
+      printf '#!/bin/sh\nexec /opt/pxx/compiler/pascal26 "$@"\n' > "$MNT/bin/$n"; chmod 755 "$MNT/bin/$n"
+    done
+    mkdir -p "$MNT/usr/src/nodisx"
+    cp -a "$T/recipe" "$T/dl" "$T/onsite-all.sh" "$MNT/usr/src/nodisx/"
+    echo "pxx and the sources: /opt/pxx, /usr/src/nodisx (PXX=pxx sh /usr/src/nodisx/onsite-all.sh /usr/src/nodisx DESTDIR)." >> "$MNT/etc/motd"
+  fi
+  init_simple
+  if [ -n "$SSH_KEY" ]; then
+    mkdir -p "$MNT/root/.ssh"; chmod 700 "$MNT/root/.ssh"
+    echo "$SSH_KEY" > "$MNT/root/.ssh/authorized_keys"; chmod 600 "$MNT/root/.ssh/authorized_keys"
+  fi
+  rm -rf "$W/cache"
+}
+
+# Linux alone: Alpine's own init (OpenRC)
+init_openrc() {
+  for s in devfs dmesg mdev hwdrivers; do ln -sf /etc/init.d/$s "$MNT/etc/runlevels/sysinit/$s"; done
+  for s in modules sysctl hostname bootmisc syslog networking hwclock swap; do ln -sf /etc/init.d/$s "$MNT/etc/runlevels/boot/$s"; done
+  for s in sshd crond; do ln -sf /etc/init.d/$s "$MNT/etc/runlevels/default/$s"; done
+  for s in mount-ro killprocs savecache; do ln -sf /etc/init.d/$s "$MNT/etc/runlevels/shutdown/$s"; done
+  # a login on the first serial port too (headless machines, QEMU tests)
+  grep -q '^ttyS0' "$MNT/etc/inittab" || echo 'ttyS0::respawn:/sbin/getty -L 115200 ttyS0 vt100' >> "$MNT/etc/inittab"
+}
+
+# Rainyday (alone or with Linux): busybox init without OpenRC, as Rainyday's
+# own installer sets it up (tools/live/rainyday-install), with one rc for both
+# kernels: /etc/rc.nodisx tells them apart by nodisx.kernel= on the command
+# line. Rainyday's driver processes (usbhid, rumpnic) come from the live
+# system where it has them, and run on Rainyday only.
+init_simple() {
+  mkdir -p "$MNT/usr/sbin" "$MNT/usr/libexec"
+  for f in usbhid rumpnic rainyday-gate-nics rainyday-screen rainyday-hwreport rainyday-gpud; do
+    if [ -x "/usr/sbin/$f" ]; then cp "/usr/sbin/$f" "$MNT/usr/sbin/"; fi
+  done
+  if [ -x "$MNT/usr/sbin/usbhid" ]; then for i in 1 2 3 4 5 6 7 8; do ln -sf usbhid "$MNT/usr/sbin/usbhid.$i"; done; fi
+  if [ -x "$MNT/usr/sbin/rumpnic" ]; then for i in 1 2; do ln -sf rumpnic "$MNT/usr/sbin/rumpnic.$i"; done; fi
+  if [ -d /usr/share/rainyday ]; then cp -a /usr/share/rainyday "$MNT/usr/share/"; fi
+  # the drivers' users: the live system's, else Rainyday's numbers
+  for u in drv-usb:150 drv-net:151; do
+    n=${u%:*} id=${u#*:}
+    if grep -q "^$n:" "$MNT/etc/passwd"; then continue; fi
+    if grep -q "^$n:" /etc/passwd; then grep "^$n:" /etc/passwd >> "$MNT/etc/passwd"
+    else echo "$n:x:$id:$id:Rainyday driver:/:/sbin/nologin" >> "$MNT/etc/passwd"; fi
+  done
+  mkdir -p "$MNT/usr/libexec"
+  cat > "$MNT/usr/libexec/nodisx-rainyday-driver" <<'EOF'
+#!/bin/sh
+# NAME ARGS: one of Rainyday's driver processes (inittab respawns it), on
+# Rainyday where installed; otherwise sleep, so init has nothing to respawn.
+p=/usr/sbin/$1; shift
+if grep -qw nodisx.kernel=rainyday /proc/cmdline && [ -x "$p" ]; then exec "$p" "$@"; fi
+exec sleep 2147483647
+EOF
+  cat > "$MNT/usr/libexec/nodisx-sshd" <<'EOF'
+#!/bin/sh
+# the ssh server in the foreground (inittab respawns it): OpenSSH (Alpine)
+# once it has host keys, else dropbear (from source; -R makes its keys)
+if [ -x /usr/sbin/sshd ]; then
+  ssh-keygen -A >/dev/null 2>&1
+  exec /usr/sbin/sshd -D -e
+fi
+for d in /bin/dropbear /sbin/dropbear /usr/sbin/dropbear; do
+  if [ -x $d ]; then mkdir -p /etc/dropbear; exec $d -F -E -R; fi
+done
+exec sleep 2147483647
+EOF
+  cat > "$MNT/etc/rc.nodisx" <<'EOF'
+#!/bin/sh
+# written by nodisx: the system's start (sysinit) and stop (shutdown), for
+# Linux and Rainyday. Rainyday reads no FAT: /boot is mounted on Linux only.
+mount -t proc proc /proc 2>/dev/null
+k=linux; grep -qw nodisx.kernel=rainyday /proc/cmdline && k=rainyday
+if [ "$1" = stop ]; then
+  [ $k = linux ] && swapoff -a 2>/dev/null
+  umount -a -r 2>/dev/null
+  exit 0
+fi
+mount -o remount,rw /
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts 2>/dev/null
+mount -t tmpfs tmpfs /run
+mount -t tmpfs tmpfs /tmp; chmod 1777 /tmp
+hostname -F /etc/hostname
+if [ $k = linux ]; then
+  # the drivers for what is there (as OpenRC's hwdrivers), then the fstab
+  find /sys -name modalias -type f -print0 2>/dev/null | xargs -0 sort -u | xargs modprobe -b -a 2>/dev/null
+  mdev -s 2>/dev/null
+  mount -a -t vfat 2>/dev/null
+  swapon -a 2>/dev/null
+else
+  [ -x /usr/sbin/rainyday-screen ] && rainyday-screen confirm
+  # network cards no kernel driver took: to the gate, for rumpnic
+  [ -x /usr/sbin/rainyday-gate-nics ] && rainyday-gate-nics > /run/gated-nics 2>&1
+fi
+# WiFi, where configured (nodisx WIFI_SSID): before ifup's DHCP
+if [ -f /etc/wpa_supplicant/wpa_supplicant.conf ] && command -v wpa_supplicant >/dev/null; then
+  for d in /sys/class/net/*/wireless; do
+    [ -d "$d" ] || continue
+    w=$(basename "$(dirname "$d")")
+    wpa_supplicant -B -i "$w" -c /etc/wpa_supplicant/wpa_supplicant.conf
+    break
+  done
+fi
+# the wired network: on Linux dhcpcd, where installed (the from-source userland builds it;
+# Alpine's ifup would call it too; its busybox ifup has no "inet"),
+# else ifup. Rainyday sets its cards up itself (and rumpnic's).
+ip link set lo up 2>/dev/null
+if [ $k = linux ] && command -v dhcpcd >/dev/null; then dhcpcd -b -q
+else ifup -a >/dev/null 2>&1 & fi
+EOF
+  chmod 755 "$MNT/usr/libexec/nodisx-rainyday-driver" "$MNT/usr/libexec/nodisx-sshd" "$MNT/etc/rc.nodisx"
+  {
+    echo "# written by nodisx: busybox init for Linux and Rainyday (/etc/rc.nodisx)"
+    echo "::sysinit:/etc/rc.nodisx"
+    echo "tty1::respawn:/sbin/getty 38400 tty1 linux"
+    echo "ttyS0::respawn:/sbin/getty -L 115200 ttyS0 vt100"
+    for i in 1 2 3 4 5 6 7 8; do echo "::respawn:/usr/libexec/nodisx-rainyday-driver usbhid.$i -w -u drv-usb"; done
+    for i in 1 2; do echo "::respawn:/usr/libexec/nodisx-rainyday-driver rumpnic.$i -w -u drv-net"; done
+    echo "::respawn:/usr/libexec/nodisx-sshd"
+    echo "::ctrlaltdel:/sbin/reboot"
+    echo "::shutdown:/etc/rc.nodisx stop"
+  } > "$MNT/etc/inittab"
+  for t in tty1 ttyS0; do
+    if ! grep -qx $t "$MNT/etc/securetty" 2>/dev/null; then echo $t >> "$MNT/etc/securetty"; fi
+  done
+}
+say "userland: $USERLAND"
+userland_$USERLAND
+
+# --- 4. kernels -----------------------------------------------------------
+# Alpine's linux-lts puts vmlinuz-lts and initramfs-lts in /boot (the EFI
+# partition here), which is where Limine reads them. Rainyday: one ELF, its
+# root found by UUID (ext4), no initramfs.
+# from source: the live medium's Linux, one file with its drivers built in (no initramfs).
+if on linux; then
+  if [ "$USERLAND" = source ]; then run cp "$LX" "$MNT/boot/vmlinuz"
+  else [ -f "$MNT/boot/vmlinuz-lts" ] || die "no Linux kernel in $MNT/boot"; fi
+fi
+if on rainyday; then run cp "$RD_ELF" "$MNT/boot/rainyday.elf"; fi
+
+# --- 5. boot loader: Limine on the EFI partition --------------------------
+LIMINE_EFI=${LIMINE_EFI:-}
+for f in "$LIMINE_EFI" /usr/share/limine/BOOTX64.EFI "$MNT/usr/share/limine/BOOTX64.EFI"; do
+  [ -n "$f" ] && [ -f "$f" ] && { LIMINE_EFI=$f; break; }
+done
+if [ ! -f "${LIMINE_EFI:-/nonexistent}" ]; then
+  # Alpine's limine package, by the apk that installed the userland (the
+  # live system's, or apk-tools-static); a from-source target has no apk
+  [ "$USERLAND" = alpine ] && [ -n "$apk" ] || die "no Limine on the live system (LIMINE_EFI=BOOTX64.EFI)"
+  say "no Limine on the live system: from Alpine's limine package, into the target"
+  run "$apk" --root "$MNT" --no-interactive add limine
+  LIMINE_EFI=$MNT/usr/share/limine/BOOTX64.EFI
+fi
+if [ "$BOOT" != bios ]; then
+  mkdir -p "$MNT/boot/EFI/BOOT"
+  run cp "$LIMINE_EFI" "$MNT/boot/EFI/BOOT/BOOTX64.EFI"
+fi
+# BIOS: limine-bios.sys on the FAT partition, and the boot sector plus
+# stage 2 on the disk itself (limine bios-install; on GPT, stage 2 goes in
+# the gap before the first partition, which starts at 1 MiB)
+if [ "$BOOT" != uefi ]; then
+  ld=$(dirname "$LIMINE_EFI")
+  lt=; for f in /usr/bin/limine "$MNT/usr/bin/limine"; do [ -x "$f" ] && { lt=$f; break; }; done
+  if [ -f "$ld/limine-bios.sys" ] && [ -n "$lt" ]; then
+    run cp "$ld/limine-bios.sys" "$MNT/boot/limine-bios.sys"
+    # the target's tool runs in the target (its libraries; /dev is bound there)
+    case $lt in "$MNT"/*) lt="chroot $MNT ${lt#"$MNT"}" ;; esac
+    run $lt bios-install "$DISK" || die "limine bios-install failed on $DISK"
+  elif [ "$BOOT" = bios ]; then
+    die "BOOT=bios: no limine tool or limine-bios.sys on the live system"
+  else
+    say "no limine tool or limine-bios.sys: UEFI boot only"
+    BOOT=uefi
+  fi
+fi
+# Rainyday's USB controllers go to the device gate, for usbhid (as
+# rainyday-install does), where the system has usbhid
+gate=
+if [ -x "$MNT/usr/sbin/usbhid" ]; then gate=" vfio-pci.ids=ffffffff:ffffffff:ffffffff:ffffffff:0c0330:ffffff,ffffffff:ffffffff:ffffffff:ffffffff:0c0320:ffffff,ffffffff:ffffffff:ffffffff:ffffffff:0c0310:ffffff,ffffffff:ffffffff:ffffffff:ffffffff:0c0300:ffffff"; fi
+{
+  echo "# written by nodisx; the first entry boots by default"
+  echo "timeout: 3"
+  for k in $KERNEL; do
+    echo
+    case $k in
+      linux) if [ "$USERLAND" = source ]; then cat <<EOF
+/$HOSTNAME (Linux, from source)
+    protocol: linux
+    path: boot():/vmlinuz
+    cmdline: root=PARTUUID=$(blkid -s PARTUUID -o value "$P_ROOT") rootfstype=ext4 rootwait rw init=/sbin/init nodisx.kernel=linux console=tty0 console=ttyS0,115200
+EOF
+      else cat <<EOF
+/$HOSTNAME (Linux lts, Alpine)
+    protocol: linux
+    path: boot():/vmlinuz-lts
+    module_path: boot():/initramfs-lts
+    cmdline: root=UUID=$UUID_ROOT rootfstype=ext4 modules=sd-mod,usb-storage,ext4,nvme,virtio_blk nodisx.kernel=linux console=tty0 console=ttyS0,115200
+EOF
+      fi ;;
+      rainyday) cat <<EOF
+/$HOSTNAME (Rainyday, $USERLAND)
+    protocol: multiboot2
+    path: boot():/rainyday.elf
+    cmdline: root=UUID=$UUID_ROOT nodisx.kernel=rainyday$gate
+EOF
+      ;;
+    esac
+  done
+} > "$MNT/boot/limine.conf"
+
+# --- 6. record -------------------------------------------------------------
+mkdir -p "$MNT/var/lib/nodisx"
+how="unattended: $ANSWERS"; [ "$MODE" = interactive ] && how="interactive, answers kept in /var/lib/nodisx/answers"
+cp $TMPD/nodisx.plan "$MNT/var/lib/nodisx/plan.txt"
+{
+  echo "installed: $(date -u '+%Y-%m-%d %H:%M:%S UTC') by nodisx ($how)"
+  echo "disk: $DISK root=$UUID_ROOT efi=$UUID_EFI"
+  if [ "$USERLAND" = alpine ]; then echo "userland: alpine ($ALPINE_MIRROR $ALPINE_BRANCH)"
+  else echo "userland: from source, compiled here by pxx $(cat "$T/pxx/COMMIT" 2>/dev/null): $SOURCE_PARTS"; fi
+  if [ -n "$LX" ]; then echo "linux: $LINUX_KERNEL sha256 $(sha256sum "$LX" | cut -d' ' -f1)"; fi
+  echo "kernel: $KERNEL"
+  echo "boot: Limine, $BOOT"
+  echo "the one question: $YES (what it covered: /var/lib/nodisx/plan.txt)"
+  if [ -n "$RD_ELF" ]; then echo "rainyday: $RAINYDAY_ELF sha256 $(sha256sum "$RD_ELF" | cut -d' ' -f1)"; fi
+  if [ "$USERLAND" = alpine ]; then echo "packages:"; apk --root "$MNT" info -v 2>/dev/null | sort | sed 's/^/  /'
+  else echo "built:"; grep '^onsite-all:' "$MNT/var/log/nodisx-onsite.log" | sed 's/^/  /'; fi
+} > "$MNT/var/lib/nodisx/install.txt"
+grep -v -e '^SSH_KEY=' -e '^WIFI_PSK=' "$ANSWERS" > "$MNT/var/lib/nodisx/answers" || true
+say "done; record in /var/lib/nodisx/install.txt"
+
+sync
+cleanup; trap - EXIT
+if [ "$REBOOT" = 1 ]; then say "rebooting"; reboot; fi
+exit 0
