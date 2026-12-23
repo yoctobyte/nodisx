@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation — Nodisx docs</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/docs/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="Documentation — Nodisx docs">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/docs/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="docs-layout">
+    
+<aside class="docs-nav">
+  <button class="docs-menu" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+  <ul id="docs-pages">
+    <li><a class="active" aria-current="page" href="/nodisx/docs/">Overview</a></li>
+    
+    <li>
+      <a  href="/nodisx/docs/installing/">Installing</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/installing/requirements/">What you need</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/questions/">The questions</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/wifi/">WiFi</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/unattended/">Unattended</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/first-start/">The first start</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/how-it-works/">How it works</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-question/">The one question</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/on-site/">Compiling on site</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/recipes/">Recipes</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disk/">The disk</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disc/">The disc</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/systems/">What you can install</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/systems/kernels/">Kernels</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/userlands/">Userlands</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/drivers/">Drivers and firmware</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/bsd/">The BSDs</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/licences/">Licences</a>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/reference/">Reference</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/reference/command-line/">Command line</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/answer-file/">The answer file</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/files/">Files</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/development/">Development</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/development/testing/">Testing</a></li>
+        
+        <li><a  href="/nodisx/docs/development/tickets/">Tickets</a></li>
+        
+      </ul>
+      
+    </li>
+    
+  </ul>
+</aside>
+<article class="docs-page">
+  <h1 id="nodisx-documentation">Nodisx documentation</h1>
+<p>Nodisx installs a kernel and a userland on a disk, and compiles what it
+installs. These pages describe the installer as it is. Where something is a
+plan, the page says so.</p>
+<blockquote>
+<p><strong>There is no image to download.</strong> You can <a href="how-it-works/the-disc/#building-it">build the
+disc</a> yourself. It starts, but the
+installer does not run from it yet. Until then, run the installer by hand
+from a live system that has the tools it needs.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="installing/">Installing</a></td>
+<td>What you need, the questions, WiFi, unattended installs, the first start</td>
+</tr>
+<tr>
+<td><a href="how-it-works/">How it works</a></td>
+<td>The idea, the one question, building on the spot, recipes, what is on the disc</td>
+</tr>
+<tr>
+<td><a href="systems/">What you can install</a></td>
+<td>Kernels, userlands, drivers and firmware, the BSDs</td>
+</tr>
+<tr>
+<td><a href="licences/">Licences</a></td>
+<td>What we ship, what you combine, what to do before passing it on</td>
+</tr>
+<tr>
+<td><a href="reference/">Reference</a></td>
+<td>Command line, answer file, files on the installed system</td>
+</tr>
+<tr>
+<td><a href="development/">Development</a></td>
+<td>How it is made, testing, tickets</td>
+</tr>
+</tbody>
+</table>
+<h2 id="words-used-here">Words used here</h2>
+<ul>
+<li><strong>Live system:</strong> what runs from the disc or stick, before anything is
+installed.</li>
+<li><strong>Target:</strong> the disk, and the system that is put on it.</li>
+<li><strong>Userland:</strong> everything of a system that is not the kernel.</li>
+<li><strong>On site:</strong> on the machine that is being installed.</li>
+<li><strong>Recipe:</strong> a pinned source, plus what is needed to compile it on site.</li>
+</ul>
+
+  <nav class="docs-near">
+    
+    <a class="next" href="/nodisx/docs/installing/">Installing →</a>
+  </nav>
+  <footer class="docs-footer">Nodisx changes daily; when a page and the source
+  disagree, the source is right.</footer>
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+<script>
+  (function () {
+    var b = document.querySelector(".docs-menu");
+    b.parentNode.classList.add("folds");
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-expanded", b.parentNode.classList.toggle("open"));
+    });
+  })();
+</script>
+
+</body>
+</html>

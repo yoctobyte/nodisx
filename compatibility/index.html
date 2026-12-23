@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What works — Nodisx</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/compatibility/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="What works — Nodisx">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/compatibility/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="content">
+    
+<article class="docs-page">
+  <h1 id="what-works">What works</h1>
+<p>Nodisx is halfway between a working installer and a bigger plan. This page
+says which is which. State of 22 December 2026.</p>
+<h2 id="works-in-qemu">Works, in QEMU</h2>
+<p>All of these ran in a virtual machine. The installs used an older installer
+image, whose live system is Alpine Linux's, started on Rainyday or on Linux.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alpine on a disk, with Rainyday and Linux</td>
+<td>Installs unattended, from both live systems. The disk starts either kernel</td>
+</tr>
+<tr>
+<td>The from-source userland, with Rainyday and Linux</td>
+<td>All 14 parts compiled on the spot by pxx. The disk starts either kernel</td>
+</tr>
+<tr>
+<td>Starting by UEFI and by BIOS</td>
+<td>Both</td>
+</tr>
+<tr>
+<td>Rainyday's network and USB drivers on the installed system</td>
+<td>Work, built by pxx</td>
+</tr>
+<tr>
+<td><a href="/nodisx/docs/how-it-works/the-disc/">The small disc</a>, built by <code>iso/build.sh</code></td>
+<td>Starts on Rainyday by BIOS and UEFI, with a network. <strong>The installer does not run from it yet</strong></td>
+</tr>
+<tr>
+<td>Its licence-failsafe entry</td>
+<td>Starts</td>
+</tr>
+</tbody>
+</table>
+<p>Other distributions are not a choice in the installer. Which ones have run on
+Rainyday is on <a href="https://pxxc.org/rainyday/compatibility/">its own list</a>.</p>
+<p>The questions, the plan and the one question are tested by a script, without
+a virtual machine.</p>
+<h2 id="real-hardware">Real hardware</h2>
+<p><strong>Nodisx has not installed anything on a real disk yet.</strong></p>
+<p>What did run on a real AMD desktop are parts it depends on, started over the
+network:</p>
+<ul>
+<li>On Rainyday, pxx compiled toybox, mksh, BusyBox and dropbear on the machine
+itself, in five minutes, and an ssh login into that dropbear worked
+(<a href="https://pxxc.org/rainyday/status/ticket/0064/">Rainyday's ticket 0064</a>).</li>
+<li>A live system with a desktop, on Rainyday and its network driver built by
+pxx, came up three times out of three in one test. Starting that machine
+cold is not reliable every time yet.</li>
+</ul>
+<h2 id="written-not-tested-where-it-counts">Written, not tested where it counts</h2>
+<ul>
+<li><strong>WiFi.</strong> The installer can join a network with a passphrase. No real
+network has been tried.</li>
+</ul>
+<h2 id="planned">Planned</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>State</th>
+<th>Ticket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Installing from the small disc</td>
+<td>The disc starts. It still needs disk tools</td>
+<td><a href="/nodisx/status/ticket/0005/">0005</a></td>
+</tr>
+<tr>
+<td>Installing without a network</td>
+<td>The sources are on the full disc. Rainyday has just learned to read discs; the installer has to use it</td>
+<td><a href="/nodisx/status/ticket/0003/">0003</a></td>
+</tr>
+<tr>
+<td>A Linux entry in the disc's boot menu</td>
+<td>Designed</td>
+<td><a href="/nodisx/status/ticket/0004/">0004</a></td>
+</tr>
+<tr>
+<td>Menus for all choices, instead of questions one by one</td>
+<td>Designed</td>
+<td><a href="/nodisx/status/ticket/0009/">0009</a></td>
+</tr>
+<tr>
+<td>Asking for a root password</td>
+<td>Designed. Today root has none</td>
+<td><a href="/nodisx/status/ticket/0010/">0010</a></td>
+</tr>
+<tr>
+<td>A desktop as a choice: X with a window manager or desktop you pick. <a href="https://pxxc.org/projects/panorama/">Panorama</a>, our own, is one of them</td>
+<td>Designed</td>
+<td><a href="/nodisx/status/ticket/0009/">0009</a></td>
+</tr>
+<tr>
+<td><a href="https://pxxc.org/rainyday/docs/windows/">Windows programs on Rainyday</a>, an experiment, as a yes or no</td>
+<td>Designed</td>
+<td><a href="/nodisx/status/ticket/0009/">0009</a></td>
+</tr>
+<tr>
+<td>Choosing the compiler for each part: pxx, gcc or clang</td>
+<td>Designed</td>
+<td><a href="/nodisx/status/ticket/0009/">0009</a></td>
+</tr>
+<tr>
+<td>gcc, compiled on the spot by pxx</td>
+<td>The hardest part, in progress at pxx</td>
+<td><a href="/nodisx/status/ticket/0001/">0001</a></td>
+</tr>
+<tr>
+<td>Linux, compiled on the spot</td>
+<td>Waits for gcc</td>
+<td><a href="/nodisx/status/ticket/0001/">0001</a></td>
+</tr>
+<tr>
+<td>Graphics drivers, compiled on the spot</td>
+<td>pxx builds them in QEMU. Not part of an install yet</td>
+<td><a href="/nodisx/status/ticket/0007/">0007</a></td>
+</tr>
+<tr>
+<td>The BSDs</td>
+<td><a href="/nodisx/docs/systems/bsd/">An outline</a></td>
+<td>none yet</td>
+</tr>
+</tbody>
+</table>
+
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+</body>
+</html>

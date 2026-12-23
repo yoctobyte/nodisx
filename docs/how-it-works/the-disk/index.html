@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The disk — Nodisx docs</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/docs/how-it-works/the-disk/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="The disk — Nodisx docs">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/docs/how-it-works/the-disk/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="docs-layout">
+    
+<aside class="docs-nav">
+  <button class="docs-menu" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+  <ul id="docs-pages">
+    <li><a  href="/nodisx/docs/">Overview</a></li>
+    
+    <li>
+      <a  href="/nodisx/docs/installing/">Installing</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/installing/requirements/">What you need</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/questions/">The questions</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/wifi/">WiFi</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/unattended/">Unattended</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/first-start/">The first start</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/how-it-works/">How it works</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-question/">The one question</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/on-site/">Compiling on site</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/recipes/">Recipes</a></li>
+        
+        <li><a class="active" aria-current="page" href="/nodisx/docs/how-it-works/the-disk/">The disk</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disc/">The disc</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/systems/">What you can install</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/systems/kernels/">Kernels</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/userlands/">Userlands</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/drivers/">Drivers and firmware</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/bsd/">The BSDs</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/licences/">Licences</a>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/reference/">Reference</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/reference/command-line/">Command line</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/answer-file/">The answer file</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/files/">Files</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/development/">Development</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/development/testing/">Testing</a></li>
+        
+        <li><a  href="/nodisx/docs/development/tickets/">Tickets</a></li>
+        
+      </ul>
+      
+    </li>
+    
+  </ul>
+</aside>
+<article class="docs-page">
+  <h1 id="the-disk">The disk</h1>
+<h2 id="partitions">Partitions</h2>
+<p>A GPT table, made new:</p>
+<table>
+<thead>
+<tr>
+<th>Partition</th>
+<th>Size</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EFI</td>
+<td>256 MiB, FAT32</td>
+<td>Boot loader and kernels; mounted at <code>/boot</code></td>
+</tr>
+<tr>
+<td>BIOS boot</td>
+<td>1 MiB</td>
+<td>The boot loader's second stage. Left out with <code>BOOT=uefi</code></td>
+</tr>
+<tr>
+<td>swap</td>
+<td>What you asked for</td>
+<td>Left out by default</td>
+</tr>
+<tr>
+<td>root</td>
+<td>The rest, ext4</td>
+<td>Everything else</td>
+</tr>
+</tbody>
+</table>
+<h2 id="starting">Starting</h2>
+<p><a href="https://limine-bootloader.org/">Limine</a> starts the kernel. With <code>BOOT=both</code>,
+the default, it is installed for UEFI and for BIOS, so the disk works in
+either kind of machine. For UEFI it is at the path firmware tries by itself,
+<code>EFI/BOOT/BOOTX64.EFI</code>, and the firmware's own list is left alone.</p>
+<p>The menu is <code>/boot/limine.conf</code>: one entry for each kernel, three seconds.</p>
+<table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>How Limine starts it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux with Alpine</td>
+<td>Alpine's <code>linux-lts</code> and its initramfs</td>
+</tr>
+<tr>
+<td>Linux with the from-source userland</td>
+<td>One file with its drivers built in, no initramfs</td>
+</tr>
+<tr>
+<td>Rainyday</td>
+<td>One file, by the multiboot2 protocol</td>
+</tr>
+</tbody>
+</table>
+<h2 id="start-up-of-the-system">Start-up of the system</h2>
+<ul>
+<li><strong>Alpine with Linux alone</strong> uses Alpine's own OpenRC.</li>
+<li><strong>Everything else</strong> uses BusyBox <code>init</code> with one short script,
+<code>/etc/rc.nodisx</code>. It serves both kernels: <code>nodisx.kernel=</code> on the command
+line tells it which one is running.</li>
+</ul>
+<p>On Rainyday, <code>init</code> also starts the driver processes for USB and the network.
+On Linux those lines just sleep.</p>
+<p><code>/etc/inittab</code> has the logins, on the screen and on the first serial port,
+and the ssh server.</p>
+
+  <nav class="docs-near">
+    <a href="/nodisx/docs/how-it-works/recipes/">← Recipes</a>
+    <a class="next" href="/nodisx/docs/how-it-works/the-disc/">The disc →</a>
+  </nav>
+  <footer class="docs-footer">Nodisx changes daily; when a page and the source
+  disagree, the source is right.</footer>
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+<script>
+  (function () {
+    var b = document.querySelector(".docs-menu");
+    b.parentNode.classList.add("folds");
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-expanded", b.parentNode.classList.toggle("open"));
+    });
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thanks to — Nodisx</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/credits/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="Thanks to — Nodisx">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/credits/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="content">
+    
+<article class="docs-page">
+  <h1 id="thanks-to">Thanks to</h1>
+<p>An installer is mostly other people's work, carried to a disk.</p>
+<h2 id="what-starts-and-runs-the-machine">What starts and runs the machine</h2>
+<ul>
+<li><a href="https://kernel.org/"><strong>Linux</strong></a>, the kernel, and the interface everything
+here is written for.</li>
+<li><a href="https://limine-bootloader.org/"><strong>Limine</strong></a>, the boot loader, for UEFI and
+BIOS alike.</li>
+<li><a href="https://alpinelinux.org/"><strong>Alpine Linux</strong></a>, whose packages make the quick
+install quick, and whose live system Nodisx grew up on.</li>
+<li><a href="https://www.netbsd.org/"><strong>NetBSD</strong></a>, whose network drivers run on
+Rainyday, on the installed system as well.</li>
+</ul>
+<h2 id="what-is-compiled-on-your-machine">What is compiled on your machine</h2>
+<ul>
+<li><a href="https://landley.net/toybox/"><strong>toybox</strong></a> and
+<a href="https://busybox.net/"><strong>BusyBox</strong></a>: most commands, <code>init</code> and the login.</li>
+<li><a href="http://www.mirbsd.org/mksh.htm"><strong>mksh</strong></a>, the shell.</li>
+<li><a href="https://www.gnu.org/software/make/"><strong>GNU make</strong></a> and
+<a href="https://frippery.org/make/"><strong>pdpmake</strong></a>.</li>
+<li><a href="https://tukaani.org/xz/"><strong>XZ Utils</strong></a>, <a href="https://sourceware.org/bzip2/"><strong>bzip2</strong></a>
+and <a href="https://facebook.github.io/zstd/"><strong>Zstandard</strong></a>, which unpack the rest.</li>
+<li><a href="https://e2fsprogs.sourceforge.net/"><strong>e2fsprogs</strong></a>,
+<a href="https://github.com/dosfstools/dosfstools"><strong>dosfstools</strong></a> and
+<a href="https://github.com/util-linux/util-linux"><strong>util-linux</strong></a>: disks and
+filesystems.</li>
+<li><a href="https://roy.marples.name/projects/dhcpcd/"><strong>dhcpcd</strong></a>,
+<a href="https://curl.se/"><strong>curl</strong></a> with <a href="https://www.trustedfirmware.org/projects/mbed-tls/"><strong>Mbed
+TLS</strong></a>, and
+<a href="https://matt.ucc.asn.au/dropbear/dropbear.html"><strong>dropbear</strong></a>: the network.</li>
+<li><a href="https://w1.fi/wpa_supplicant/"><strong>wpa_supplicant</strong></a>,
+<a href="https://wireless.docs.kernel.org/"><strong>iw</strong></a> and OpenWrt's <strong>libnl-tiny</strong>:
+WiFi.</li>
+<li><a href="https://www.mozilla.org/"><strong>Mozilla</strong></a>'s list of certificate authorities,
+packaged by curl.</li>
+</ul>
+<h2 id="what-it-is-tested-and-built-with">What it is tested and built with</h2>
+<ul>
+<li><a href="https://www.qemu.org/"><strong>QEMU</strong></a>, where every install happened so far.</li>
+<li><a href="https://gcc.gnu.org/"><strong>GCC</strong></a>, the yardstick for each recipe, and one day
+a part of the install.</li>
+<li><a href="https://www.debian.org/"><strong>Debian</strong></a> and DKMS, for showing that a driver
+can travel as source and be built where it is used.</li>
+</ul>
+
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+</body>
+</html>

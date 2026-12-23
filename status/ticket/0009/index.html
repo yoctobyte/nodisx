@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>0009 The choices: user-facing tooling — Nodisx</title>
+  <meta name="description" content="User-facing tooling for every install choice: one choices model, a text menu front end first, a graphical one later">
+  <link rel="canonical" href="https://pxxc.org/nodisx/status/ticket/0009/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="0009 The choices: user-facing tooling — Nodisx">
+  <meta property="og:description" content="User-facing tooling for every install choice: one choices model, a text menu front end first, a graphical one later">
+  <meta property="og:url" content="https://pxxc.org/nodisx/status/ticket/0009/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="content">
+    
+<nav class="tabs">
+  
+  <a  href="/nodisx/status/">Dashboard</a>
+  
+  <a class="active" href="/nodisx/status/tickets/">Tickets</a>
+  
+  <a  href="/nodisx/status/resolved/">Resolved</a>
+  
+</nav>
+<p class="docs-note">A copy, made when these pages were built. The live
+board is at <a href="https://pxxc.org/nodisx/status/ticket/0009/">pxxc.org/nodisx/</a>.</p>
+
+<article class="docs-page">
+  <h1><span class="fg-soft">0009</span> The choices: user-facing tooling</h1>
+  <p><span class="badge ">open</span>
+  <span class="fg-soft">feature · ui · priority 75 · opened 2026-12-22</span></p>
+  <p class="fg-soft">Part of <a href="/nodisx/status/ticket/0001/">0001 The release ISO: three projects as binaries, everything else built on the target after the yes</a></p>
+  
+  <blockquote><p>User-facing tooling for every install choice: one choices model, a text menu front end first, a graphical one later</p></blockquote>
+  <p>Today nodisx asks a few questions one after another (ask(): disk, userland,
+kernel), plus the one question. The choices are now many and depend on one
+another, so they need proper tooling.</p>
+<h2 id="one-model-several-front-ends">One model, several front ends</h2>
+<ul>
+<li><strong>The answers file is the model.</strong> Every choice is one variable with a
+default, its options, what each option costs (build time, disk, network)
+and what it brings in (licences, binaries such as firmware). Every front
+end only edits that file; <code>nodisx --plan</code> and the install read it. An
+automatic install is that file with the defaults.</li>
+<li><strong>Front end 1: text menus</strong> (POSIX sh and busybox only, so serial, VGA
+text and the licence-failsafe boot all work): one screen per group, a
+summary screen to jump back to any choice, then the plan, then the yes.</li>
+<li><strong>Front end 2, later: graphical</strong>, on the framebuffer with LVGL (pxx
+builds it; it runs on Rainyday's /dev/fb0 already).</li>
+</ul>
+<h2 id="the-choices-groups-in-order">The choices (groups, in order)</h2>
+<ol>
+<li>Control level: automatic / guided / full control.</li>
+<li>Disk: which, and how (whole disk; later: alongside).</li>
+<li>Kernel(s): Rainyday, Linux, the BSDs (only the pairs that fit).</li>
+<li>Rainyday: experimental PE/NOT support (Windows programs), yes or no
+(sets the kernel build and the userland; automatic: yes).</li>
+<li>Userland: the from-source userland, Alpine, a BSD's own.</li>
+<li>Terminal/server or desktop; desktop: X plus a window manager or desktop
+(XFCE, JWM, panorama-x11, ...); graphics drivers for the card found.</li>
+<li>Network on the installed system: wired, WiFi (SSID, key).
+Users: a root password or a user with its password (<a href="/nodisx/status/ticket/0010/">0010</a>).</li>
+<li>Sources: from the disc, a stick, or the network (what was found).</li>
+<li>Full control only: per part, the source (origin, sha256, licence) to
+browse, a recipe or patch to edit, a repository to pin or swap.</li>
+</ol>
+<h2 id="the-odd-choices-off-the-default-path-full-control">The odd choices off the default path (full control)</h2>
+<p>Off the default path the choices get unusual, and the model has to carry
+them like any other:</p>
+<ul>
+<li><strong>The compiler, per part or for all:</strong> pxx (the default where its recipe
+works), gcc (built on site by pxx), clang/LLVM (built on site by gcc, or
+by pxx once its C++ is enough), later others. Each part says which
+compilers can build it: the Linux kernel takes gcc or clang, not pxx;
+C++ parts (harfbuzz, LLVM) not pxx yet; the from-source userland's recipes are pxx's and
+also build with gcc.</li>
+<li><strong>Picking a compiler adds its build:</strong> clang means building LLVM first
+(hours), and the plan shows that.</li>
+<li>Further along the same line: the C library (pxx's crtl, musl, glibc),
+build flags (optimisation, debug info), the init system, which recipe
+version of a part.</li>
+</ul>
+<p>So each option names what it needs (another part, a compiler) and what
+it excludes, and the menus offer only what fits, as the kernel x userland
+table does today. A choice that breaks a dependency says why and what to
+change. The default path never shows these: automatic takes the defaults,
+guided shows only the groups above.</p>
+<p>The plan screen sums it up: every part, its licence, its source, the
+estimated build time, the disk space, and the binaries that are installed
+but not built (firmware). Then the one question.</p>
+<h2 id="done-when">Done when</h2>
+<p>A guided install can be made from the text menus alone, every choice can
+be changed from the summary, and the answers file it writes reproduces the
+same install unattended.</p>
+
+  
+  <footer class="docs-footer"><a href="https://github.com/yoctobyte/nodisx/blob/main/docs/tickets/open/0009-choices-ui.md">This ticket's file</a></footer>
+</article>
+
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compiling on site — Nodisx docs</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/docs/how-it-works/on-site/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="Compiling on site — Nodisx docs">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/docs/how-it-works/on-site/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="docs-layout">
+    
+<aside class="docs-nav">
+  <button class="docs-menu" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+  <ul id="docs-pages">
+    <li><a  href="/nodisx/docs/">Overview</a></li>
+    
+    <li>
+      <a  href="/nodisx/docs/installing/">Installing</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/installing/requirements/">What you need</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/questions/">The questions</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/wifi/">WiFi</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/unattended/">Unattended</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/first-start/">The first start</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/how-it-works/">How it works</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-question/">The one question</a></li>
+        
+        <li><a class="active" aria-current="page" href="/nodisx/docs/how-it-works/on-site/">Compiling on site</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/recipes/">Recipes</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disk/">The disk</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disc/">The disc</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/systems/">What you can install</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/systems/kernels/">Kernels</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/userlands/">Userlands</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/drivers/">Drivers and firmware</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/bsd/">The BSDs</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/licences/">Licences</a>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/reference/">Reference</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/reference/command-line/">Command line</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/answer-file/">The answer file</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/files/">Files</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/development/">Development</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/development/testing/">Testing</a></li>
+        
+        <li><a  href="/nodisx/docs/development/tickets/">Tickets</a></li>
+        
+      </ul>
+      
+    </li>
+    
+  </ul>
+</aside>
+<article class="docs-page">
+  <h1 id="compiling-on-site">Compiling on site</h1>
+<p>An ordinary build of an ordinary program needs gcc, make, autoconf, perl and
+often python. None of these is there yet on a machine that is being
+installed. So the recipes need only this:</p>
+<ul>
+<li><strong>pxx</strong>, the compiler. It is one program and its library source;</li>
+<li><strong>a shell</strong>;</li>
+<li><strong>basic tools</strong>, at the level of toybox: <code>tar</code>, <code>zcat</code>, <code>sha256sum</code>, <code>cut</code>.</li>
+</ul>
+<h2 id="the-order">The order</h2>
+<p><code>onsite-all.sh</code> goes through the recipes one by one. Each installs into the
+target, and the target's programs come first on the path. So what is built
+early is used later:</p>
+<ol>
+<li>toybox and mksh: the tools and the shell</li>
+<li>GNU make and pdpmake</li>
+<li>xz, bzip2, zstd: later sources are packed with them</li>
+<li>dosfstools, e2fsprogs, util-linux: disks</li>
+<li>dhcpcd, dropbear, curl, and for WiFi wpa_supplicant and iw</li>
+<li>BusyBox: <code>init</code>, the login, and the commands toybox lacks</li>
+</ol>
+<p>All programs are static: each is one file, without shared libraries.</p>
+<h2 id="is-the-result-any-good">Is the result any good?</h2>
+<p>Each recipe has a test, run where it is made. It builds the program with pxx
+and with gcc, runs the project's own test suite on it, and compares the
+results of both. Some examples:</p>
+<ul>
+<li>toybox passes all 1,604 of its tests.</li>
+<li>e2fsprogs passes 385 of 385. Disk images it makes are identical to those of
+gcc's build.</li>
+<li>xz and bzip2 write the same bytes as gcc's builds.</li>
+</ul>
+<p>What differs is speed: pxx optimises less than gcc. Compressing with xz, for
+example, takes about eight times as long.</p>
+<p>A build on Rainyday, with only pxx, toybox and a shell, gave files identical
+to those of the same build on Linux.</p>
+<h2 id="when-a-part-fails">When a part fails</h2>
+<p>The install stops and says which part. The log is on the target, in
+<code>/var/log/nodisx-onsite.log</code>.</p>
+<p>A program that pxx cannot compile is a bug in pxx, and is fixed there. The
+sources are never bent to fit the compiler.</p>
+
+  <nav class="docs-near">
+    <a href="/nodisx/docs/how-it-works/the-question/">← The one question</a>
+    <a class="next" href="/nodisx/docs/how-it-works/recipes/">Recipes →</a>
+  </nav>
+  <footer class="docs-footer">Nodisx changes daily; when a page and the source
+  disagree, the source is right.</footer>
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+<script>
+  (function () {
+    var b = document.querySelector(".docs-menu");
+    b.parentNode.classList.add("folds");
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-expanded", b.parentNode.classList.toggle("open"));
+    });
+  })();
+</script>
+
+</body>
+</html>

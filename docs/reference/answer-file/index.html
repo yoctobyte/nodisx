@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The answer file — Nodisx docs</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/docs/reference/answer-file/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="The answer file — Nodisx docs">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/docs/reference/answer-file/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="docs-layout">
+    
+<aside class="docs-nav">
+  <button class="docs-menu" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+  <ul id="docs-pages">
+    <li><a  href="/nodisx/docs/">Overview</a></li>
+    
+    <li>
+      <a  href="/nodisx/docs/installing/">Installing</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/installing/requirements/">What you need</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/questions/">The questions</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/wifi/">WiFi</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/unattended/">Unattended</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/first-start/">The first start</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/how-it-works/">How it works</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-question/">The one question</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/on-site/">Compiling on site</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/recipes/">Recipes</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disk/">The disk</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disc/">The disc</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/systems/">What you can install</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/systems/kernels/">Kernels</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/userlands/">Userlands</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/drivers/">Drivers and firmware</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/bsd/">The BSDs</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/licences/">Licences</a>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/reference/">Reference</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/reference/command-line/">Command line</a></li>
+        
+        <li><a class="active" aria-current="page" href="/nodisx/docs/reference/answer-file/">The answer file</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/files/">Files</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/development/">Development</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/development/testing/">Testing</a></li>
+        
+        <li><a  href="/nodisx/docs/development/tickets/">Tickets</a></li>
+        
+      </ul>
+      
+    </li>
+    
+  </ul>
+</aside>
+<article class="docs-page">
+  <h1 id="the-answer-file">The answer file</h1>
+<p>Lines of <code>NAME=value</code>, in shell syntax: quote what has spaces or special
+characters. It is read by the shell, so treat it as a script.</p>
+<h2 id="always">Always</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DISK</code></td>
+<td>none</td>
+<td>The whole disk to install on. It is erased</td>
+</tr>
+<tr>
+<td><code>CONFIRM</code></td>
+<td>none</td>
+<td>The same again, or nothing is written</td>
+</tr>
+<tr>
+<td><code>USERLAND</code></td>
+<td><code>alpine</code></td>
+<td><code>alpine</code>, or <code>source</code> for <a href="../../systems/userlands/">from source</a></td>
+</tr>
+<tr>
+<td><code>KERNEL</code></td>
+<td><code>linux</code></td>
+<td><code>linux</code>, <code>rainyday</code>, or both. The first starts by default</td>
+</tr>
+<tr>
+<td><code>BOOT</code></td>
+<td><code>both</code></td>
+<td><code>uefi</code>, <code>bios</code> or <code>both</code></td>
+</tr>
+<tr>
+<td><code>HOSTNAME</code></td>
+<td><code>nodisx</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>SWAP_MB</code></td>
+<td><code>0</code></td>
+<td>Size of the swap partition</td>
+</tr>
+<tr>
+<td><code>SSH_KEY</code></td>
+<td>none</td>
+<td>root's public key</td>
+</tr>
+<tr>
+<td><code>REBOOT</code></td>
+<td><code>0</code></td>
+<td><code>1</code>: restart when done</td>
+</tr>
+</tbody>
+</table>
+<h2 id="with-rainyday">With Rainyday</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAINYDAY_ELF</code></td>
+<td>The live medium's <code>/boot/rainyday.elf</code></td>
+<td>The kernel: a path or an address</td>
+</tr>
+</tbody>
+</table>
+<h2 id="with-the-from-source-userland">With the from-source userland</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SOURCE_TREE</code></td>
+<td>The live medium's <code>nodisx/iso</code></td>
+<td>pxx, recipes and sources: a directory, or the address of a <code>.tar</code> or <code>.tar.gz</code></td>
+</tr>
+<tr>
+<td><code>SOURCE_PARTS</code></td>
+<td><a href="../../systems/userlands/">The 14 parts</a></td>
+<td>Which recipes to build</td>
+</tr>
+<tr>
+<td><code>SOURCE_KEEP</code></td>
+<td><code>1</code></td>
+<td>Keep pxx and the sources on the disk</td>
+</tr>
+<tr>
+<td><code>JOBS</code></td>
+<td><code>2</code></td>
+<td>How many files to compile at once. Use the number of processors, if there is memory for it</td>
+</tr>
+<tr>
+<td><code>LINUX_KERNEL</code></td>
+<td>The live medium's <code>/boot/vmlinuz</code></td>
+<td>Linux: a path or an address. It needs its drivers built in</td>
+</tr>
+</tbody>
+</table>
+<p><code>pxx/</code>, <code>recipe/</code>, <code>dl/</code> and <code>onsite-all.sh</code> are what a tree consists of.
+pxx's <a href="https://github.com/yoctobyte/pxx/blob/master/tools/nodisx/mkiso-tree.sh"><code>mkiso-tree.sh</code></a>
+makes one.</p>
+<h2 id="with-alpine">With Alpine</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PACKAGES</code></td>
+<td>none</td>
+<td>More packages to install</td>
+</tr>
+<tr>
+<td><code>ALPINE_BRANCH</code></td>
+<td><code>v3.24</code></td>
+<td>The release</td>
+</tr>
+<tr>
+<td><code>ALPINE_MIRROR</code></td>
+<td><code>https://dl-cdn.alpinelinux.org/alpine</code></td>
+<td>The mirror</td>
+</tr>
+</tbody>
+</table>
+<h2 id="wifi">WiFi</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WIFI_SSID</code></td>
+<td>none</td>
+<td>The network, used only when no wired one is up</td>
+</tr>
+<tr>
+<td><code>WIFI_PSK</code></td>
+<td>none</td>
+<td>Its passphrase; empty for an open network</td>
+</tr>
+</tbody>
+</table>
+<h2 id="addresses-and-trust">Addresses and trust</h2>
+<p>Alpine's packages are checked against Alpine's keys, and each source of a
+recipe against its checksum. A kernel or a tree that you fetch by an address
+of your own is <strong>not</strong> checked. For the kernels, the record in
+<code>/var/lib/nodisx/install.txt</code> has the checksum of what was installed.</p>
+
+  <nav class="docs-near">
+    <a href="/nodisx/docs/reference/command-line/">← Command line</a>
+    <a class="next" href="/nodisx/docs/reference/files/">Files →</a>
+  </nav>
+  <footer class="docs-footer">Nodisx changes daily; when a page and the source
+  disagree, the source is right.</footer>
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+<script>
+  (function () {
+    var b = document.querySelector(".docs-menu");
+    b.parentNode.classList.add("folds");
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-expanded", b.parentNode.classList.toggle("open"));
+    });
+  })();
+</script>
+
+</body>
+</html>

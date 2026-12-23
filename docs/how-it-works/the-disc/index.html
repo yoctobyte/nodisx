@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The disc — Nodisx docs</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/docs/how-it-works/the-disc/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="The disc — Nodisx docs">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/docs/how-it-works/the-disc/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="docs-layout">
+    
+<aside class="docs-nav">
+  <button class="docs-menu" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+  <ul id="docs-pages">
+    <li><a  href="/nodisx/docs/">Overview</a></li>
+    
+    <li>
+      <a  href="/nodisx/docs/installing/">Installing</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/installing/requirements/">What you need</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/questions/">The questions</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/wifi/">WiFi</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/unattended/">Unattended</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/first-start/">The first start</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/how-it-works/">How it works</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-question/">The one question</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/on-site/">Compiling on site</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/recipes/">Recipes</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disk/">The disk</a></li>
+        
+        <li><a class="active" aria-current="page" href="/nodisx/docs/how-it-works/the-disc/">The disc</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/systems/">What you can install</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/systems/kernels/">Kernels</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/userlands/">Userlands</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/drivers/">Drivers and firmware</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/bsd/">The BSDs</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/licences/">Licences</a>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/reference/">Reference</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/reference/command-line/">Command line</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/answer-file/">The answer file</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/files/">Files</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/development/">Development</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/development/testing/">Testing</a></li>
+        
+        <li><a  href="/nodisx/docs/development/tickets/">Tickets</a></li>
+        
+      </ul>
+      
+    </li>
+    
+  </ul>
+</aside>
+<article class="docs-page">
+  <h1 id="the-disc">The disc</h1>
+<p>What is on the disc, and what still has to happen before you can install from
+it.</p>
+<h2 id="where-it-stands">Where it stands</h2>
+<p>A script builds the disc described here. In QEMU it starts on Rainyday, by
+BIOS and by UEFI, with the network up and the USB keyboard driver running.
+<strong>The installer does not run from it yet.</strong> Disk tools are missing on it, and the
+Rainyday on it cannot read discs yet, so its sources are out of reach. Newer
+versions of Rainyday can
+(<a href="/nodisx/status/ticket/0003/">ticket 0003</a>, <a href="/nodisx/status/ticket/0005/">ticket
+0005</a>).</p>
+<p>The installs that were tested used an older image, which is ours alone and is
+not handed out. It has an Alpine live system on Rainyday or Linux, and a good number of
+programs as binaries: the boot loaders, disk and network tools, git, a shell,
+gcc. Most were built by pxx.</p>
+<h2 id="a-few-binaries-the-rest-as-source">A few binaries, the rest as source</h2>
+<p>These are on it as programs, each with its complete source beside it:</p>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Why</th>
+<th>Licence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://pxxc.org/">pxx</a></td>
+<td>It compiles everything else</td>
+<td>MPL-2.0, its library zlib</td>
+</tr>
+<tr>
+<td><a href="https://pxxc.org/rainyday/">Rainyday</a>, with its USB driver</td>
+<td>The kernel of the live system</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td>BusyBox</td>
+<td>Shell and tools</td>
+<td>GPL-2.0</td>
+</tr>
+<tr>
+<td>Limine</td>
+<td>Something has to start the kernel</td>
+<td>BSD-2-Clause</td>
+</tr>
+<tr>
+<td>Linux, as an option (planned)</td>
+<td>For machines Rainyday cannot drive</td>
+<td>GPL-2.0</td>
+</tr>
+</tbody>
+</table>
+<p>All else is source, and is compiled after your yes.</p>
+<h3 id="three-sizes">Three sizes</h3>
+<table>
+<thead>
+<tr>
+<th>Edition</th>
+<th>Medium</th>
+<th>Sources</th>
+<th>Network needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimal, 127 MB</td>
+<td>CD</td>
+<td>Fetched during the install</td>
+<td>Yes, and it has to work with the drivers on the disc</td>
+</tr>
+<tr>
+<td>Full, 187 MB today</td>
+<td>DVD</td>
+<td>All on the disc</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Everything, some day</td>
+<td>Blu-ray</td>
+<td>Every kernel, every desktop</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>The full disc has the sources of the from-source userland's 14 parts. It will
+grow when gcc and Linux are added.</p>
+<p>The installer is to look on the disc first, then on a USB stick, then on the
+network. The checksum is the same each time, so it does not matter where a
+source came from.</p>
+<h3 id="the-boot-menu">The boot menu</h3>
+<ul>
+<li><strong>Install.</strong> Rainyday, and the installer.</li>
+<li><strong>Licence-failsafe.</strong> Only what is on the disc as a program: no firmware,
+nothing fetched, nothing built. You get the firmware's screen, USB, and
+virtio and Intel e1000 network cards. Use it to look around, to read the
+sources and licences, or when a driver you built does not work.</li>
+<li><strong>Linux fallback</strong> (planned). The same system on Linux, if the image was
+built with it.</li>
+</ul>
+<h3 id="building-it">Building it</h3>
+<pre><code class="language-sh"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/yoctobyte/nodisx
+<span class="nb">cd</span><span class="w"> </span>nodisx
+iso/build.sh<span class="w">                  </span><span class="c1"># the minimal disc</span>
+iso/build.sh<span class="w"> </span>--sources<span class="o">=</span>all<span class="w">    </span><span class="c1"># the full one</span>
+</pre></div>
+</code></pre>
+<p>The disc ends up in <code>out/</code>. The machine you build on needs <code>git</code>, <code>make</code>,
+<code>curl</code>, <code>sha256sum</code>, <code>xorriso</code> and <code>python3</code>, and gcc for a few files that
+BusyBox's own build generates. The script fetches pxx and Rainyday at the
+versions named in <a href="https://github.com/yoctobyte/nodisx/blob/main/iso/pins.lock"><code>iso/pins.lock</code></a>.</p>
+<p>pxx needs no other compiler. It is built from its source by an earlier pxx,
+a binary that is kept in its repository.</p>
+
+  <nav class="docs-near">
+    <a href="/nodisx/docs/how-it-works/the-disk/">← The disk</a>
+    <a class="next" href="/nodisx/docs/systems/">What you can install →</a>
+  </nav>
+  <footer class="docs-footer">Nodisx changes daily; when a page and the source
+  disagree, the source is right.</footer>
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+<script>
+  (function () {
+    var b = document.querySelector(".docs-menu");
+    b.parentNode.classList.add("folds");
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-expanded", b.parentNode.classList.toggle("open"));
+    });
+  })();
+</script>
+
+</body>
+</html>

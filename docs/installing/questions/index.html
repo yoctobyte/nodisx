@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The questions — Nodisx docs</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/docs/installing/questions/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="The questions — Nodisx docs">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/docs/installing/questions/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="docs-layout">
+    
+<aside class="docs-nav">
+  <button class="docs-menu" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+  <ul id="docs-pages">
+    <li><a  href="/nodisx/docs/">Overview</a></li>
+    
+    <li>
+      <a  href="/nodisx/docs/installing/">Installing</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/installing/requirements/">What you need</a></li>
+        
+        <li><a class="active" aria-current="page" href="/nodisx/docs/installing/questions/">The questions</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/wifi/">WiFi</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/unattended/">Unattended</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/first-start/">The first start</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/how-it-works/">How it works</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-question/">The one question</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/on-site/">Compiling on site</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/recipes/">Recipes</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disk/">The disk</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disc/">The disc</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/systems/">What you can install</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/systems/kernels/">Kernels</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/userlands/">Userlands</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/drivers/">Drivers and firmware</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/bsd/">The BSDs</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/licences/">Licences</a>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/reference/">Reference</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/reference/command-line/">Command line</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/answer-file/">The answer file</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/files/">Files</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/development/">Development</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/development/testing/">Testing</a></li>
+        
+        <li><a  href="/nodisx/docs/development/tickets/">Tickets</a></li>
+        
+      </ul>
+      
+    </li>
+    
+  </ul>
+</aside>
+<article class="docs-page">
+  <h1 id="the-questions">The questions</h1>
+<p>Run <code>nodisx</code> as root. Enter takes the answer between brackets.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Default</th>
+<th>Good to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Disk to install on</td>
+<td>The first one</td>
+<td>Everything on it will be erased</td>
+</tr>
+<tr>
+<td>Userland</td>
+<td><code>alpine</code></td>
+<td>Or <code>source</code>, the <a href="../../systems/userlands/">from-source userland</a></td>
+</tr>
+<tr>
+<td>Kernel(s)</td>
+<td><code>linux</code></td>
+<td><code>linux</code>, <code>rainyday</code>, or both. The first one starts by default</td>
+</tr>
+<tr>
+<td>Rainyday kernel</td>
+<td>The live medium's</td>
+<td>Only asked with Rainyday: a path or an address</td>
+</tr>
+<tr>
+<td>Sources and recipes</td>
+<td>The live medium's</td>
+<td>Only asked with the from-source userland</td>
+</tr>
+<tr>
+<td>Host name</td>
+<td><code>nodisx</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Swap in MiB</td>
+<td><code>0</code></td>
+<td>0 means none. Rainyday does not use it</td>
+</tr>
+<tr>
+<td>root's ssh public key</td>
+<td>None</td>
+<td>Without it, you log in at the machine only</td>
+</tr>
+<tr>
+<td>WiFi network</td>
+<td>None</td>
+<td>Only asked when there is no wired network</td>
+</tr>
+<tr>
+<td>Extra Alpine packages</td>
+<td>None</td>
+<td>Only asked with Alpine</td>
+</tr>
+</tbody>
+</table>
+<p>Then it asks you to <strong>type the name of the disk</strong>, and whether to restart
+when it is done.</p>
+<blockquote>
+<p><strong>Planned:</strong> <a href="/nodisx/status/ticket/0009/">menus</a> with more to choose, such as a
+terminal or a desktop, and a way back to change an answer.</p>
+</blockquote>
+<h2 id="the-one-question">The one question</h2>
+<p>Now it shows the plan: each part, its licence, its source. Nothing has been
+written yet.</p>
+<pre><code><div class="highlight"><pre><span></span> [Y] I understand; I can read all the source. Proceed.
+ [b] Browse first: the list, and each part's licence texts
+ [c] Choose: leave parts out (from source)
+ [l] Later: keep my answers, ask me again next time
+ [n] No: stop, nothing written to disk
+</pre></div>
+</code></pre>
+<p><a href="../../how-it-works/the-question/">Why it asks, and what each answer does</a>.</p>
+<h2 id="then">Then</h2>
+<p>After <code>Y</code> it partitions the disk, formats it, installs the userland and the
+kernels, and sets up the boot menu. Every command is shown. If one fails, it
+stops and says so; the disk is then incomplete, and you start again.</p>
+
+  <nav class="docs-near">
+    <a href="/nodisx/docs/installing/requirements/">← What you need</a>
+    <a class="next" href="/nodisx/docs/installing/wifi/">WiFi →</a>
+  </nav>
+  <footer class="docs-footer">Nodisx changes daily; when a page and the source
+  disagree, the source is right.</footer>
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+<script>
+  (function () {
+    var b = document.querySelector(".docs-menu");
+    b.parentNode.classList.add("folds");
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-expanded", b.parentNode.classList.toggle("open"));
+    });
+  })();
+</script>
+
+</body>
+</html>

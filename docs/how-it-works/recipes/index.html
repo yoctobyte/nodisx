@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipes — Nodisx docs</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/docs/how-it-works/recipes/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="Recipes — Nodisx docs">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/docs/how-it-works/recipes/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="docs-layout">
+    
+<aside class="docs-nav">
+  <button class="docs-menu" type="button" aria-expanded="false" aria-controls="docs-pages">All pages</button>
+  <ul id="docs-pages">
+    <li><a  href="/nodisx/docs/">Overview</a></li>
+    
+    <li>
+      <a  href="/nodisx/docs/installing/">Installing</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/installing/requirements/">What you need</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/questions/">The questions</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/wifi/">WiFi</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/unattended/">Unattended</a></li>
+        
+        <li><a  href="/nodisx/docs/installing/first-start/">The first start</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/how-it-works/">How it works</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-question/">The one question</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/on-site/">Compiling on site</a></li>
+        
+        <li><a class="active" aria-current="page" href="/nodisx/docs/how-it-works/recipes/">Recipes</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disk/">The disk</a></li>
+        
+        <li><a  href="/nodisx/docs/how-it-works/the-disc/">The disc</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/systems/">What you can install</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/systems/kernels/">Kernels</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/userlands/">Userlands</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/drivers/">Drivers and firmware</a></li>
+        
+        <li><a  href="/nodisx/docs/systems/bsd/">The BSDs</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/licences/">Licences</a>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/reference/">Reference</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/reference/command-line/">Command line</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/answer-file/">The answer file</a></li>
+        
+        <li><a  href="/nodisx/docs/reference/files/">Files</a></li>
+        
+      </ul>
+      
+    </li>
+    
+    <li>
+      <a  href="/nodisx/docs/development/">Development</a>
+      
+      <ul>
+        
+        <li><a  href="/nodisx/docs/development/testing/">Testing</a></li>
+        
+        <li><a  href="/nodisx/docs/development/tickets/">Tickets</a></li>
+        
+      </ul>
+      
+    </li>
+    
+  </ul>
+</aside>
+<article class="docs-page">
+  <h1 id="recipes">Recipes</h1>
+<p>A recipe is a small directory that lets one program be compiled on site. They
+are kept with the compiler, in <a href="https://github.com/yoctobyte/pxx/tree/master/tools/nodisx">pxx's
+<code>tools/nodisx</code></a>.
+Its README describes every one of them.</p>
+<h2 id="what-is-in-one">What is in one</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sources.list</code></td>
+<td>The source archives and their SHA-256</td>
+</tr>
+<tr>
+<td><code>compile.list</code> or <code>units</code></td>
+<td>One line for each file to compile, with its flags</td>
+</tr>
+<tr>
+<td><code>gen.tar</code></td>
+<td>Files that the program's own build would have generated</td>
+</tr>
+<tr>
+<td><code>onsite.sh</code></td>
+<td>The script that does it on the target</td>
+</tr>
+<tr>
+<td><code>RECIPE</code></td>
+<td>The version of pxx it was made with</td>
+</tr>
+</tbody>
+</table>
+<p><code>onsite.sh</code> checks the archive, unpacks it, lays the generated files over it,
+compiles each line, links, tries the program, and installs it.</p>
+<h2 id="where-they-come-from">Where they come from</h2>
+<p>Three scripts for each program, in pxx's repository:</p>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Runs on</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>record.sh</code></td>
+<td>The build host, once</td>
+<td>Builds the program the ordinary way with gcc, and writes down what happened</td>
+</tr>
+<tr>
+<td><code>onsite.sh</code></td>
+<td>The target</td>
+<td>Repeats that with pxx</td>
+</tr>
+<tr>
+<td><code>test.sh</code></td>
+<td>The build host</td>
+<td>Compares the result with gcc's</td>
+</tr>
+</tbody>
+</table>
+<p>So <code>configure</code> runs once, on the build host, and its answers travel along.
+<strong>Those generated files are the part you cannot see in the original
+archive.</strong> Each <code>record.sh</code> says what it generates, so you can make them
+again and compare.</p>
+<h2 id="make-one">Make one</h2>
+<pre><code class="language-sh"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/yoctobyte/pxx<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>pxx
+<span class="nb">export</span><span class="w"> </span><span class="nv">NODISX_WORK</span><span class="o">=</span><span class="nv">$HOME</span>/nodisx-work
+tools/nodisx/toybox/record.sh<span class="w">      </span><span class="c1"># needs gcc and make</span>
+tools/nodisx/toybox/test.sh
+</pre></div>
+</code></pre>
+<p>You need a built pxx: see <a href="https://pxxc.org/docs/">its
+documentation</a>. For a new program, copy the recipe
+that resembles it most: toybox for a program with its own configuration, xz
+for one with <code>configure</code>, bzip2 for a plain Makefile.</p>
+<p>What makes a good one:</p>
+<ul>
+<li>The source is the maker's own archive, with its checksum in
+<code>sources.lock</code>.</li>
+<li>Nothing is decided by what happens to be installed on the build host.</li>
+<li>The program's own tests pass, or fail in the same places as gcc's build.</li>
+</ul>
+<h2 id="change-a-part-on-an-installed-system">Change a part on an installed system</h2>
+<p>The recipes are in <code>/usr/src/nodisx/recipe</code>. To change the source of a
+program, unpack its archive, change it, pack it again under the same name,
+and put the new checksum in <code>sources.list</code>. Then <a href="../../installing/first-start/#building-it-again">build that one
+part</a> into an empty
+directory, try it, and copy it over.</p>
+
+  <nav class="docs-near">
+    <a href="/nodisx/docs/how-it-works/on-site/">← Compiling on site</a>
+    <a class="next" href="/nodisx/docs/how-it-works/the-disk/">The disk →</a>
+  </nav>
+  <footer class="docs-footer">Nodisx changes daily; when a page and the source
+  disagree, the source is right.</footer>
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+<script>
+  (function () {
+    var b = document.querySelector(".docs-menu");
+    b.parentNode.classList.add("folds");
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-expanded", b.parentNode.classList.toggle("open"));
+    });
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contribute — Nodisx</title>
+  <meta name="description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <link rel="canonical" href="https://pxxc.org/nodisx/contribute/">
+  <link rel="icon" href="/nodisx/static/nodisx.svg?v=1797972816" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nodisx">
+  <meta property="og:title" content="Contribute — Nodisx">
+  <meta property="og:description" content="Nodisx is an installer that builds an operating system from source on your own machine, after showing you every part, its licence and where it comes from.">
+  <meta property="og:url" content="https://pxxc.org/nodisx/contribute/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/nodisx/static/css/site.css?v=1797972609">
+  <script>
+    (function () {
+      var stored = localStorage.getItem("theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="project-site nodisx">
+  <header class="site-header">
+    <nav class="site-nav">
+      <a class="brand" href="/nodisx/" title="an installer that compiles your system">Nodisx</a>
+      <a href="/nodisx/docs/" title="Installing, what it builds, recipes, licences, reference">Documentation</a>
+      <a href="/nodisx/compatibility/" title="What has been tested, where, and what is still a plan">What works</a>
+      <a href="/nodisx/status/" title="Tickets: in progress, open, resolved">Status</a>
+      <a href="/nodisx/news/">News</a>
+      <a href="/nodisx/contribute/">Contribute</a>
+      <a class="external" href="https://github.com/yoctobyte/nodisx" title="Source code on GitHub (external)">Source</a>
+      <a class="site-back external" href="https://pxxc.org/" title="pxx, the compiler behind it">pxx</a>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="content">
+    
+<article class="docs-page">
+  <h1 id="contribute">Contribute</h1>
+<p>Nodisx is developed at
+<a href="https://github.com/yoctobyte/nodisx">github.com/yoctobyte/nodisx</a>.</p>
+<h2 id="without-writing-code">Without writing code</h2>
+<ul>
+<li><strong>Try it in a virtual machine,</strong> and open an
+<a href="https://github.com/yoctobyte/nodisx/issues">issue</a> with what went wrong.
+<code>/var/lib/nodisx/install.txt</code> on the installed disk says what was built and
+from what. The passphrase of your WiFi and your ssh key are not in it.</li>
+<li><strong>Read the plan it shows you.</strong> A wrong licence or a source that is not the
+original one is a serious bug.</li>
+<li><strong>Say where these pages lost you.</strong></li>
+</ul>
+<p>Security problems are issues like any other, in public. This is a project to
+study, not one to depend on.</p>
+<h2 id="with-code">With code</h2>
+<ol>
+<li><strong>The installer</strong> is one shell script,
+<a href="https://github.com/yoctobyte/nodisx/blob/main/nodisx"><code>nodisx</code></a>. Keep it plain POSIX <code>sh</code>: it runs under mksh, dash
+and BusyBox.</li>
+<li><strong>A recipe</strong> makes another program buildable on the spot. Most live
+<a href="https://github.com/yoctobyte/pxx/tree/master/tools/nodisx">with pxx</a>. See
+<a href="/nodisx/docs/how-it-works/recipes/">Recipes</a>.</li>
+<li><strong>A gap in the compiler</strong> goes to <a href="https://pxxc.org/contribute/">pxx</a>. It
+is fixed there, never worked around here.</li>
+</ol>
+<p>AI assistance is fine; <a href="/nodisx/docs/development/#written-with-ai">most of this was written that
+way</a>. Say where code came from, and do
+not bring in code whose licence does not allow it.</p>
+<p><a href="/nodisx/docs/development/testing/">Testing</a> says what to run before you send
+something.</p>
+
+</article>
+
+  </main>
+  <footer class="site-footer">
+    <p>Nodisx · <a href="/nodisx/license/">MIT licence</a> ·
+    <a href="/nodisx/credits/">Thanks to</a> ·
+    <a href="https://pxxc.org/">pxx</a> · <a href="https://pxxc.org/rainyday/">Rainyday</a></p>
+  </footer>
+  <script src="/nodisx/static/js/theme.js?v=1787846214"></script>
+  
+</body>
+</html>
